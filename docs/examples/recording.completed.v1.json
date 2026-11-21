@@ -1,0 +1,27 @@
+{
+  "protocolVersion": "1.0",
+  "eventType": "recording.completed",
+  "recordingId": "5de776de-83ac-4ca5-92f0-c71d6d7c25bb",
+  "completedAt": "2026-10-23T10:00:00.000Z",
+  "audio": {
+    "path": "D:\\FloatRecord\\recordings\\5de776de-83ac-4ca5-92f0-c71d6d7c25bb_HJ_20261023_180000.wav",
+    "byteLength": 32044,
+    "container": "wav",
+    "codec": "pcm_s16le",
+    "durationMs": 1000,
+    "sampleRateHz": 16000,
+    "channels": 1,
+    "bitsPerSample": 16,
+    "sha256": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc"
+  },
+  "output": {
+    "requestedFormat": "wav",
+    "fallbackOccurred": false,
+    "conversionError": null
+  },
+  "consumer": {
+    "profile": "pcm-wav-v1",
+    "supported": true,
+    "reason": null
+  }
+}

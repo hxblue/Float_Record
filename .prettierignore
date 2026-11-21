@@ -1,0 +1,17 @@
+node_modules/
+desktop/.diagnostics/
+Resources/
+Start Float Record.lnk
+package-lock.json
+AGENTS.md
+
+# Approved UI and product documents are migrated only with their owning change.
+PRD_MODULE.md
+README.md
+CHANGELOG.md
+TEST_LOG.md
+DESKTOP_PLAN.md
+docs/EMBEDDING.md
+docs/DSH_HANDOFF.md
+docs/USER_GUIDE.md
+

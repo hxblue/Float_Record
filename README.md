@@ -1,0 +1,74 @@
+# Float Record · 1.1.0
+
+小型透明置顶的 Windows 六边形录音悬浮窗，按 `PRD_MODULE.md` 持续迭代。蓝黄 HJ Logo、机械灰六分环、玻璃蓝录音板与陶土色设置页保持统一风格。
+
+## 启动
+
+推荐使用桌面 **Float Record** 快捷方式，或项目内 **Start Float Record.lnk**，均为无控制台启动。兼容 CMD 转交后立即退出，Windows 创建的 CMD 首帧仍可能短暂显示。
+
+```powershell
+cd 'D:\Agent\AI-General architecture\Float_Record'
+npm ci
+npm run desktop:launcher
+```
+
+该命令在本机用户目录构建带 Logo 的 GUI 启动器，并生成项目及桌面快捷方式。移动项目或换电脑后重新运行。开发调试使用 `npm run desktop`，浏览器预览直接打开 `index.html`；目录与磁盘操作只在桌面版提供。
+
+## 当前交互
+
+| 部位 | 操作 |
+| --- | --- |
+| Logo | 单击开始/暂停/恢复；快速双击结束 |
+| 右上环 | 空闲退出；暂停时恢复；录音时屏蔽 |
+| 右中环 | 空闲开始；录音或暂停时结束；启动中取消 |
+| 右下环 | 空闲打开独立设置窗口；录音时暂停 |
+| 左上环（中央预览为麦克风） | 空闲时开始任务口述，实时字幕向左展开；再点结束并保存口述稿 |
+| 左中环（中央预览为列表） | 打开任务面板，选旧稿、工作区和 Codex 会话 |
+| 左下环（中央预览为对话框） | 打开同一任务面板的“执行与回复”页 |
+| 整块半透框架 | 拖动原生窗口，松手不误触单击；可跨扩展屏内部接缝，不能越出屏幕并集 |
+
+可用环悬停或键盘聚焦时，操作图标从对应方向切入中央 Logo。会议录音向右显示计时、波形和音源，任务口述向左显示计时和百炼实时字幕，两者复用同一块玻璃蓝信息板。框架外透明边角及信息板穿透鼠标。
+
+设置支持音源、结束后打开文件列表、录音存储目录、默认下载目录、输出格式。WebM/WAV 可选，另按本机编码支持加入 M4A/Ogg；当前机器已实测 WebM、WAV、M4A 输出。WAV 为 PCM16 转换，转换失败保留正确扩展名的原始录音。
+
+桌面录音完成后自动写入配置的存储目录，默认 `app.getPath('userData')/recordings`；文件页支持多选/全选/反选、批量下载与删除、打开缓存和下载文件夹。同名下载加序号，删除缓存不影响已下载副本。列表为本次会话；磁盘缓存保留，重启后可从缓存文件夹找回，暂不重建历史列表。缓存失败时保留内存录音供下载，退出前务必导出。
+
+## 开发验证
+
+```powershell
+npm run quality
+npm run desktop:smoke
+npm run desktop:audio-smoke
+npm run desktop:instance-smoke
+npm run desktop:handoff-smoke
+```
+
+自动测试及本轮执行结果见 [测试日志](TEST_LOG.md)。`quality` 检查工程标准、格式、零警告 ESLint、JavaScript 语法和单元测试。真实 Chromium 合成麦克风验证三种容器、暂停/恢复、缓存、批量下载/删除；隐藏单实例启动和 outbox 实际交付/失败回退检查通过，交接默认关闭。`desktop:visual-smoke` 另输出实际窗口截图至忽略的诊断目录。检查不代表真实 DSH/Voice 宿主、真实设备、系统 loopback、长录音和混合 DPI 跨屏均已人工验收。
+
+## 文档与回退
+
+第一版任务面板已接入。桌面版可选回原型旧稿或新建草稿，编辑后自动保存。选工作区后可按名称查找会话、粘贴完整 ID，或选择发送时新建。点开草稿可原位续说，顶部可整理或确认发布 Codex 任务；新建和空闲会话只读，已打开的目标会话沿用原权限，执行页显示最近一次回执。[实际操作](docs/USER_GUIDE.md#任务面板) · [后续口述、执行及通知安排](../HJ-VoiceAgent/.docs/FLOAT_RECORD_INTEGRATION.md)
+
+- [使用说明](docs/USER_GUIDE.md)：启动、录音、目录、格式、批处理、日志与恢复。
+- [嵌入开发](docs/EMBEDDING.md)：窗口、状态、内部 IPC、文件所有权、配置和安全边界。
+- [DSH 外部文件交付协议](docs/DSH_HANDOFF.md)：受支持的单实例启动/唤起方式、默认关闭的 outbox、正式完成清单及恢复/去重约定。仅 Float Record 端已实现并自动验证，真实 DSH/Voice 联调待做。
+- [贡献约定](CONTRIBUTING.md)、[工程标准](docs/ENGINEERING_STANDARDS.md) 与 [技术债清单](docs/TECH_DEBT.md)：格式、错误处理、状态/IPC/并发契约、模块边界、文件上限和渐进拆分顺序。
+- [更新日志](CHANGELOG.md)、[测试日志](TEST_LOG.md)、[桌面开发记录](DESKTOP_PLAN.md)。
+- 本轮修改前完整副本：`../archive/Float_Record/2026-10-22_before-PRD`，含依赖、资源、诊断和文件校验清单，恢复步骤见该目录 `RESTORE.md`。
+- 2026-10-28 结构整理前源码快照：`../archive/Float_Record/2026-10-28_before-cleanup`，含源码、资源、锁文件与哈希，不含依赖/用户配置/录音；恢复说明见技术债记录。
+
+PRD 原有人工 `[√]` 保留，新实现为 `[o]` 待审；“真值”区记录最新行为，不代替人工通过。
+
+## 治理真源
+
+| 标识 | 路径 | 状态 |
+| --- | --- | --- |
+| float-record.requirements | PRD_MODULE.md | 正式 |
+| float-record.engineering | docs/ENGINEERING_STANDARDS.md | 正式 |
+
+## 治理引用
+
+| 类型 | 路径 |
+| --- | --- |
+| 规则 | AGENTS.md |
+| 规则 | CONTRIBUTING.md |

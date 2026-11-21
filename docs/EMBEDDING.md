@@ -1,0 +1,152 @@
+# 嵌入开发说明 · 1.1.0
+
+本文描述现有内部集成边界，没有新增对外 SDK、HTTP API 或公共 statusGet。DSH 外部接入使用独立启动入口和可选本地 outbox，正式约定单独见 [DSH_HANDOFF.md](DSH_HANDOFF.md)；无需将 Electron main 嵌入 DSH。内部 preload 方法不能当作稳定公共接口。
+
+## 架构与资源归属
+
+| 文件 | 职责 |
+| --- | --- |
+| desktop/main.cjs | 独立应用入口、单实例锁、依赖装配与退出策略 |
+| shared/contracts.js | 状态/音源/格式枚举、纯状态转换表、IPC channel 与兼容返回约定 |
+| desktop/window-transport.cjs | 沙箱窗口选项、entryURL 信任判断、preload 参数与 ready 握手 |
+| desktop/floating-window.cjs / settings-window.cjs | 浮窗/设置窗生命周期、尺寸、显示与关闭策略 |
+| desktop/pointer-controller.cjs | 原生指针采样、位置提交、穿透与调度 |
+| desktop/ipc-router.cjs | 唯一 IPC 注册入口 |
+| desktop/ipc-window.cjs / ipc-preferences.cjs / ipc-recordings.cjs | 按窗口、配置、录音文件划分的角色/状态/payload 校验和处理 |
+| desktop/session-state.cjs / preferences.cjs | main 会话状态容器、配置加载与原子保存 |
+| desktop/media-permissions.cjs | 将纯许可策略安装至 Electron，异步枚举后再次校验捕获资格 |
+| desktop/geometry.cjs | 窗口 DIP 几何、固定六边热区、显示器并集约束、设置窗定位 |
+| desktop/drag.cjs | 不可变屏幕锚点、阈值、约束后去重、末次采样 |
+| desktop/file-store.cjs | 可写目录验证、缓存落盘、无覆盖导出、精确文件删除 |
+| desktop/handoff.cjs | 保存完成后可选发布本地 outbox，原子 rename、历史防覆盖、保存/交接结果分离 |
+| desktop/audio-metadata.cjs | 从实际文件字节识别容器与可靠参数，不依扩展名或预期设置猜编码 |
+| desktop/permissions.cjs | 限定录音许可 |
+| desktop/preload.cjs | 固定方法桥接，contextIsolation + sandbox，无任意 channel |
+| app.js | renderer 依赖装配、会话初始化与退出清理 |
+| renderer/capture-controller.js / completion-controller.js | 设备资源、捕获操作序号、单次完成、转换、缓存与交接反馈 |
+| renderer/status-view.js / waveform-view.js / controls.js | 状态视图、计时/波形、Logo 与环区动作 |
+| renderer/files-controller.js / preferences-controller.js / settings-view.js | 文件列表/选择/导出、目录与配置、设置面板 |
+| renderer/drag-controller.js / desktop-bridge.js | 页面拖动适配、原生镜像与命令路由 |
+| tests/helpers/ / tests/smoke/ | 合成媒体、可控时钟、DOM 宿主与原生 smoke；不参与正常生产启动 |
+| audio-codec.js | 编码支持检测、解码后转 PCM16 RIFF/WAVE |
+| desktop/runtime.cjs / launch.cjs | 普通用户目录运行时重建/哈希校验、进程与日志 |
+| desktop/Launcher.cs / build-launcher.cjs | 无控制台 GUI 启动器、本机 Logo 图标、项目/桌面快捷方式 |
+
+只有 float 渲染窗口拥有输入轨道、AudioContext、MediaRecorder、Blob URL 与本次文件全集。settings 只镜像状态、播放同会话 Blob URL，选择集合独立保留并在文件删除后清理。主进程 RecordingStore 仅持有当前会话录音 ID 到受控缓存路径的映射；退出后缓存继续保留，但不加载历史索引。Blob URL 不能跨启动持久化。
+
+2026-10-28 整理后，各控制器通过构造参数显式接收依赖；renderer 的经典脚本由 index.html 按顺序加载，因此本地 file 预览仍可直接使用，不引入构建器或跨 origin 模块加载。测试宿主读取同一脚本列表。window.FloatRecord 仅是模块注册容器，不是对外 SDK。
+
+录音相位转换在 renderer 和 main 使用同一纯转换表；settings 的相位只是快照镜像，不执行录音转换。捕获权限用 request 序号取消，data/stop 回调检查 Recorder 实例，完成控制器用单个 pending Promise 串行化保存。编码器自行停止时也先冻结计时、进入 stopping，再缓存；保存结束前不能启动下一段。暂停后停止波形 RAF 调度，恢复时重新启动。
+
+RecordingStore 在任何 await 前预留 recordingId，拒绝同一 ID 跨目录并发写入；finally 释放预留。主写入错误不会被失败的清理覆盖。配置加载异常使用默认值并记录 PREFERENCES_LOAD_FAILED；首次不存在配置不记错误。
+
+## 生命周期、坐标与嵌入
+
+当前 main.cjs 是独立应用入口，含单实例、关闭 float 后 app.quit、录音中退出保护。合并到已有 Electron 宿主时可复用已拆出的窗口控制器，但仍需适配应用退出策略、精确本地 entryURL、资源/preload 路径、配置目录以及单实例处理，不要原样 require main 后改变宿主 app 生命周期。
+
+**外部 DSH 不走上述合并路径**：以普通用户运行 Node.js + 本项目 desktop/launch.cjs（可加 --background）即可启动/唤起已有单实例。启动仅处理窗口，不启动录音；launcher 存活期或退出码不是文件完成通知。未取得锁的第二个进程不执行 whenReady 初始化，已添加隐藏窗口回归。启动参数与消费者示例见 DSH_HANDOFF.md 第 2 节。
+
+录音和设置使用 preload 角色 float、settings，加载 `index.html?window=float|settings`。页面 ready 后恢复偏好，再显示 float；settings 首次按需创建，后续隐藏复用。关闭设置不停止录音。录音期隐藏设置窗口；完成格式转换和缓存尝试后才回到 idle、允许再次录音和设置。任务窗口使用独立角色 tasks，加载 `renderer/task-panel.html`，仅接收相应的任务 IPC。
+
+空闲/启动 184×162 DIP，录音/暂停/停止 386×162 DIP；空闲缩回等待 360 ms，settings 最大 326×620 DIP。系统屏幕坐标全用 Electron DIP，页面仅用 screenX/screenY 区分点击与拖动，不能将 client 坐标代入原生移动。
+
+拖动 >5 DIP 后约每 8 ms 采样（空闲命中约 16 ms，实际受定时器负载影响），按原始屏幕锚点算目标，先约束到实际显示器 bounds 并集再去重，只提交变化位置。可跨相邻显示器接缝；不把鼠标当前屏幕工作区当硬边界，也不允许矩形跨入错位显示器之间的无屏幕区域。约束按原生窗口完整矩形计算。显示器屏幕尺寸比窗口还小时无法完全容纳，退化为首屏定位。
+
+移动每次提交阶段对应的固定标准尺寸，不能回填 getBounds 的回读尺寸；Electron setPosition 内部也可能复用回读尺寸。上一轮本机 150% 下旧链路 24 步将 184×162 累积为 208×186，触发右/下反向钳制；标准尺寸修复必须保留。分数缩放的单次回读允许 ±1 DIP，不得将其作为下一帧标准尺寸。
+
+本轮六分环为同心正六边形相邻边形成六个独立梯形区，玻璃框架固定不再外扩。中央预览支持悬停和键盘焦点独立保持，录音状态变化会重算可用图标，CSS 保留减少动态效果设置。Logo 与环区捕获指针到原按下元素，松手后合成 click 必须抑制，取消/失焦清理拖动，迟到的拖动消息不得污染新点击。
+
+## 内部 preload 合约
+
+主进程验证 WebContents、主 frame 与精确入口 URL。下列皆固定方法，返回 Promise 的结果不含任意文件执行能力。
+
+channel 名称以 shared/contracts.js 为单一来源。window-transport 将固定表通过 additionalArguments 注入沙箱 preload，后者验证字段和值后才暴露窄方法；不能为加载本地 contracts 而关闭 sandbox。该参数只描述内部 channel，不是外部控制入口。onSnapshot/onCommand 返回解绑函数，页面不得接收任意 channel。
+
+| 方法/事件 | 角色与数据 |
+| --- | --- |
+| role | float 或 settings |
+| ready() | 返回 {role, snapshot, hasPreferences} |
+| publish(value) | float；phase/source/autoOpen/records 元数据 |
+| drag(active) | float；开始/结束，末次屏幕位移补采样 |
+| frame(value) | 旧版预留兼容通道，本轮不再由页面发送展开热区 |
+| openSettings(tab) / hideSettings() / close() | 对应角色的设置、隐藏与空闲退出 |
+| savePreferences(value) | float/settings，仅 idle；source/autoOpen/outputFormat |
+| configureHandoff({enabled}) | float/settings，仅 idle；用户显式布尔开关；启用时验证 outbox，关闭不要求目录仍存在 |
+| directory({key,path,browse}) | float/settings，仅 idle；key 为 storagePath/downloadPath/outboxPath；手输验证或原生文件夹选择 |
+| openFolder(key) | float/settings；只打开当前已配置的上述目录 |
+| storeRecording({id,name,bytes,conversionError}) | 仅 float/stopping；接收 ArrayBuffer/TypedArray，保存缓存，按开关发布清单；返回 {ok,id,size,handoff} 或保存错误 |
+| downloadRecords({ids,fallback}) | 仅 float；受本次 metadata 认可的 ID；fallback 是缓存失败的内存字节；返回 {ok,count,error} |
+| fileAction({action,ids}) | float/settings；delete/download；保留旧 id 和 clear 内部兼容路径 |
+| onSnapshot(callback) | 主进程→settings，返回取消订阅方法 |
+| onCommand(callback) | 主进程→页面，返回取消订阅方法 |
+
+snapshot 包含 phase、source、autoOpen、outputFormat、storagePath、downloadPath、handoffEnabled、outboxPath、records。phase 为 idle/starting/recording/paused/stopping；source 配置为 mic/system/all；outputFormat 为 webm/wav/ogg/m4a。records 为 {id,name,url,duration,source,size}，duration 是 HH:MM:SS 字符串，条目 source 是中文显示名，size 是字节。普通元数据同步不触发 resize。
+
+命令包含 drag-moved、drag-cancel、notify、preferences、tab、reset-player、file-action。settings 的下载命令转发 float，由 float 必要时补充缓存失败的内存字节；文件系统 I/O 始终在主进程。删除只对本次已知缓存路径执行 unlink，成功后通知 float 释放 URL 和列表项，部分失败项目保留，不碰下载副本，不递归删除用户目录。
+
+## 文件、配置与格式
+
+preferences.json 位于 app.getPath('userData')，临时文件+rename 写入，位置保存防抖 300 ms。旧配置缺少新字段时保留原 source/autoOpen/position，补充默认格式和目录。目录不由普通 preferences 载荷直接修改，统一经 directory 校验和保存。
+
+```json
+{
+  "source": "mic",
+  "autoOpen": true,
+  "outputFormat": "webm",
+  "storagePath": "C:\\Users\\name\\AppData\\Roaming\\Float Record\\recordings",
+  "downloadPath": "C:\\Users\\name\\Downloads",
+  "handoffEnabled": false,
+  "outboxPath": "",
+  "position": { "x": 32, "y": 32 }
+}
+```
+
+storagePath 默认 userData/recordings，downloadPath 默认系统 downloads。目录必须为存在、可写的绝对目录，验证通过独立临时探针文件，不创建手输错误目录。原生对话框可创建目录，取消不改变配置，校验期间启动录音会拒绝保存。改变缓存目录只影响后续文件，已有 RecordStore 条目保持原路径。
+
+缓存文件名为 id + '_' + HJ_日期_时间.真实扩展名，ID/名称严格验证，wx 创建，写入后 sync，避免覆盖及路径穿越。下载用独占创建/复制，遇到同名加序号。缓存失败保留内存 Blob，可下载 fallback；失败时不误报成功。选中集合不持久化。
+
+WebM/Ogg/M4A 由 MediaRecorder.isTypeSupported 决定，只有可用选项出现在设置中。WAV 捕获时选择受支持的原生音频容器，结束后 decodeAudioData 得到 PCM，再写入 RIFF fmt/data、16-bit little-endian、通道交错采样。没有改扩展名冒充编码；解码失败回退到真实原始格式并提示。长录音的解码/转换需要完整内存，后续大量或连续录音应考虑流式编码与分段持久化。
+
+## 可选外部交接与保留边界
+
+handoffEnabled 默认 false，outboxPath 默认空；仅设置页显式启用，不向 DSH 提供录音控制。目录配置与开关使用单独受信 IPC，普通 savePreferences 不接受外部交接字段，录音中拒绝变更。任务面板独立于录音文件交接。
+
+completeRecording 先等待原 RecordingStore.save 的音频写入、sync、close；保存失败不走发布。之后从同一写入字节和已关闭文件大小建立真实参数与 SHA-256，写同目录唯一 tmp、sync、close 后 rename 为 <recordingId>.completed.json。清单保持磁盘可读，不依赖 session records Map；首轮只将已验证 PCM16 WAV 标为 consumer.supported=true。转换失败回退时仍会发布原始容器的 unsupported 清单；compressed 参数未知明确 null。
+
+handoff 为 disabled/published/failed，独立于音频保存 ok。音频成功但 outbox 失败不会返回缓存失败或删除录音；记录 HANDOFF_PUBLISH_FAILED 并提示。无自动重试/ACK/后台平台，崩溃在音频与清单之间的窗口需人工恢复。关闭开关不删历史，不回补既有录音。用户显式删除原缓存仍保持原行为，可能使清单引用失效，消费者需要诊断。确切协议、示例、限制与 DSH 待做工作见 DSH_HANDOFF.md。
+
+## 权限与运行时
+
+仅可信 float 主页面在 starting/recording/paused 可请求 audio，display-capture 仅 system/all 的 starting；loopback handler 获取源后再次检查生命周期。相机、settings 捕获及其他权限默认拒绝。保留 sandbox、contextIsolation、nodeIntegration:false、导航/新窗口拦截和本地资源 CSP，禁止网络连接。Windows 隐私策略不被程序更改。
+
+运行时需继续在普通用户应用目录按字节重建并校验哈希，避免工作区 Low Mandatory Label；禁止以关闭 Chromium 沙箱来代替。GUI 启动器按源码+Logo 指纹生成版本文件，保留旧启动器以便回退，快捷方式在目标机器生成，不能跨机器原样复制其绝对路径。GUI/Node/Electron 输出分别写入本机日志，不要求管理员权限。
+
+## 验证、备份和维护
+
+npm run quality 统一运行语法树纪律检查、Prettier、零警告 ESLint、自动发现源码的语法检查及全部单元测试。窗口改动用 desktop:smoke，音频/文件改动用 desktop:audio-smoke，视觉改动用 desktop:visual-smoke（隐藏原生窗口截图）。audio-smoke 明确使用 Chromium 合成麦克风与独立临时文件夹，不采集真实音源、不修改真实偏好；测试结束清理其临时目录，保留诊断截图。
+
+新增 desktop:instance-smoke（独立临时 profile + 隐藏实际 main，验证单实例唤起），desktop:handoff-smoke（合成音源 + 临时音频/outbox，验证真实 WAV/转换失败回退、关闭交接、丢失目录、保存失败）。代码/自动化已完成，真实 DSH 接收和 Voice/Agent 链路尚未联调，不能以启动快捷方式冒充文件交付。
+
+本轮完整副本 archive/Float_Record/2026-10-22_before-PRD 保留修改前程序、依赖和资源，应用哈希见 BACKUP_MANIFEST.json。备份中快捷方式仍指向原路径，恢复到其他路径后需重建；本机偏好快照另存。备份不替代真实音频和系统权限备份。
+
+2026-10-28 结构整理前另有源码快照 archive/Float_Record/2026-10-28_before-cleanup（相对工作区）。该快照有源码/资源/锁文件和哈希清单，不含依赖目录、诊断、真实录音或用户配置；恢复步骤和剩余产品限制见 TECH_DEBT.md。DSH_HANDOFF.md 协议及已有启动入口保持不变。
+
+每轮追加 CHANGELOG.md/TEST_LOG.md，接口变更同时维护本文和 USER_GUIDE.md；PRD 真值记录行为，原人工通过标记保留，新实现只标 [o]。物理鼠标手感、混合 DPI 多屏、系统音频和长录音仍需人工设备验收。
+
+## 桌面任务面板
+
+任务口述以左上环显式启动。录音快照新增可选 purpose，默认普通录音，当前采集期间冻结。口述固定麦克风，宿主在同一个 AudioContext 上为 MediaRecorder 和 16 kHz 单声道 PCM 分流。仅可信 float 页的口述阶段可打开百炼流与发送 PCM。每段以 UUID 关联；暂停先断开音频支路再收尾，恢复开启新段。开始口述时绑定当时草稿页展示并绑定的 UUID，其他情况使用本次口述 UUID。整个录音及其暂停段共享该绑定。面板实时叠加临时字幕，结束时主进程把本次文字追加一次；草稿保存携带最近口述版本，过期快照不能覆盖定稿。转写中断时保留已收文字，原始录音继续走本地缓存。任务口述音频不发布会议 outbox。
+
+主进程持有唯一任务窗口，使用宿主窗口工厂和独立的本地 task-panel.html。左侧环触发 openTasks(drafts 或 activity)。仅任务页主 frame 可读写草稿、选工作目录或查询会话。查询只调用本机 Codex App Server 的 initialize、thread/list 或 thread/read，不启动执行轮次。
+
+taskLibrary 返回草稿与可用的原型最近回执。saveTask 以草稿 UUID 保存正文、工作区、目标类型和已核对的会话摘要，重复保存替换同一份。主进程是 task-drafts.json 的唯一写者，按 schema 版本读取并原子替换。原型用户资料目录中的 drafts.json 只读，第一次在任务面板保存后由宿主保管该稿的独立版本。taskWorkspace 打开系统文件夹选择器；取消保留原选择。taskThreads 使用工作区、查询词和分页游标返回候选或目录不符提示。各调用返回 {ok, ...} 或 {ok:false, code, error}。选择新会话仅记录下次投递意图。
+
+deleteTask({id, title}) 由主进程确认删除，取消时返回 canceled。确认后原子移除本地草稿，并在 schema 1 的可选 deletedDraftIds 中记录 UUID。读取旧稿和保存迟到的编辑时均检查该记录。正在口述的草稿须先结束口述。删除保留录音和最近执行回执。
+
+taskThreads({cwd, index:true}) 通过同一个临时 Codex 进程分批读取该工作区的全部会话摘要。任务窗口按工作区在内存中保留索引，预加载和前台搜索共享请求。搜索标题和列表翻页使用该索引，未收录的完整 ID 仍可按原接口核对。手动刷新重新读取当前工作区。
+
+focusTask(id 或 null) 表示面板显式选稿或解除选择，收起窗口时清空。organizeTask 只返回指定正文的整理结果。publishTask 核对已保存的草稿版本与目标，经宿主确认后按目标类型投递；任务面板可从 taskLibrary 获取最近一次投递状态及回复。
+
+新建及未被占用的会话使用只读 exec。已有会话的 exec resume 在轮次开始前明确拒绝第二个写入者（THREAD_BUSY）时，才转到实验性 thread/queue/add。确认框预先说明原会话可能有代码写入权限。发送前复核工作区与 ID，入队响应必须回显同一 clientUserMessageId 及完整正文；进程异常或回执丢失后不自动重投。
+
+主进程保存最近一次投递的消息 ID、队列 ID 和可用的轮次 ID。回执从发送前的 rollout 末尾开始只读，按 UserMessage.client_id 绑定 turn_id，再按同轮 task_complete / turn_aborted 核对终态。文件不可用时按 thread/turns/list 分页核对结构化消息和最终回复；旁观进程投影出的 interrupted 不能单独确认中断。排队或执行跨宿主重启时按已有入队凭据提示核对原记录。

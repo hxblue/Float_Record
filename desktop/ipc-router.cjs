@@ -1,0 +1,37 @@
+'use strict';
+
+const { ipcMain } = require('electron');
+
+const { CHANNELS } = require('../shared/contracts.js');
+
+function registerIPC({ windowHandlers, preferenceHandlers, recordingHandlers, tasks, dictation }) {
+  ipcMain.handle(CHANNELS.startDictation, dictation.open);
+  ipcMain.on(CHANNELS.dictationAudio, dictation.pcm);
+  ipcMain.handle(CHANNELS.endDictation, dictation.finish);
+  ipcMain.handle(CHANNELS.saveDictation, dictation.save);
+  ipcMain.handle(CHANNELS.openTasks, tasks.open);
+  ipcMain.handle(CHANNELS.hideTasks, tasks.handle(tasks.hide));
+  ipcMain.handle(CHANNELS.taskLibrary, tasks.handle(tasks.library));
+  ipcMain.handle(CHANNELS.taskWorkspace, tasks.handle(tasks.directory));
+  ipcMain.handle(CHANNELS.taskThreads, tasks.handle(tasks.threads));
+  ipcMain.handle(CHANNELS.focusTask, tasks.handle(tasks.focusTask));
+  ipcMain.handle(CHANNELS.organizeTask, tasks.handle(tasks.organizeTask));
+  ipcMain.handle(CHANNELS.publishTask, tasks.handle(tasks.publishTask));
+  ipcMain.handle(CHANNELS.saveTask, tasks.handle(tasks.save));
+  ipcMain.handle(CHANNELS.deleteTask, tasks.handle(tasks.deleteTask));
+  ipcMain.handle(CHANNELS.ready, windowHandlers.onReady);
+  ipcMain.on(CHANNELS.state, windowHandlers.onState);
+  ipcMain.on(CHANNELS.frame, windowHandlers.onFrame);
+  ipcMain.on(CHANNELS.drag, windowHandlers.onDrag);
+  ipcMain.handle(CHANNELS.openSettings, windowHandlers.onOpenSettings);
+  ipcMain.on(CHANNELS.hideSettings, windowHandlers.onHideSettings);
+  ipcMain.on(CHANNELS.close, windowHandlers.onClose);
+  ipcMain.handle(CHANNELS.preferences, preferenceHandlers.onPreferences);
+  ipcMain.handle(CHANNELS.handoff, preferenceHandlers.onHandoff);
+  ipcMain.handle(CHANNELS.directory, preferenceHandlers.onDirectory);
+  ipcMain.handle(CHANNELS.openFolder, preferenceHandlers.onOpenFolder);
+  ipcMain.on(CHANNELS.fileAction, recordingHandlers.onFileAction);
+  ipcMain.handle(CHANNELS.storeRecording, recordingHandlers.onStoreRecording);
+  ipcMain.handle(CHANNELS.downloadRecords, recordingHandlers.onDownloadRecords);
+}
+module.exports = { registerIPC };

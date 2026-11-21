@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Float Record · 任务面板</title>
+    <link rel="stylesheet" href="task-panel.css" />
+    <script src="task-target.js" defer></script>
+    <script src="task-edit-actions.js" defer></script>
+    <script src="task-panel.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <img src="../Resources/Logo.flat.svg" alt="" />
+      <h1>任务面板</h1>
+      <button id="closePanel" title="收起任务面板（Esc）" aria-label="收起任务面板">×</button>
+    </header>
+    <div class="toolbar">
+      <nav aria-label="任务面板页面">
+        <button id="draftTab" aria-pressed="true">草稿</button>
+        <button id="activityTab" aria-pressed="false">执行与回复</button>
+      </nav>
+      <div id="draftTools">
+        <button id="organize" disabled>整理草稿</button>
+        <button id="publish" class="primary" disabled>发布任务</button>
+        <label for="workspace">工作区</label>
+        <select id="workspace" aria-label="工作区" disabled>
+          <option>选择工作区…</option>
+        </select>
+      </div>
+    </div>
+    <button id="retryLoad" hidden>重新读取草稿</button>
+    <div id="draftPage">
+      <aside>
+        <div class="section-head">
+          <h2>我的草稿 <span id="count"></span></h2>
+          <button id="addDraft" title="新建草稿" aria-label="新建草稿">＋</button>
+        </div>
+        <div id="draftList"></div>
+      </aside>
+      <main id="editor">
+        <div class="editor-head">
+          <fieldset id="sessionChoice" disabled>
+            <label for="existing">工作会话</label>
+            <button id="existing" aria-expanded="false" aria-controls="finder">
+              <span id="targetName">尚未选择会话</span><span aria-hidden="true">▾</span>
+            </button>
+            <div id="finder" hidden>
+              <form id="searchForm">
+                <input
+                  id="search"
+                  type="search"
+                  aria-label="会话标题或完整 ID"
+                  placeholder="搜索标题或粘贴会话 ID"
+                  maxlength="300"
+                /><button>查找</button><button type="button" id="refreshThreads">刷新</button>
+              </form>
+              <button id="fresh">＋ 新建会话</button>
+              <p id="searchStatus" role="status"></p>
+              <div id="results"></div>
+              <button id="more" hidden>加载更多</button>
+            </div>
+          </fieldset>
+          <small id="runState" role="status">待编辑</small>
+        </div>
+        <div class="body-head"><label for="body">草稿正文</label><small id="binding"></small></div>
+        <textarea
+          id="body"
+          maxlength="250000"
+          placeholder="写下要交给 Codex 的任务…"
+          spellcheck="false"
+        ></textarea>
+        <div class="save-row">
+          <button id="deleteDraft" disabled>删除草稿</button>
+          <small id="saved" role="status"></small>
+          <button id="undoOrganize" hidden>撤销整理</button>
+          <button id="save">保存草稿</button>
+        </div>
+        <div id="targetFooter">
+          <div><small>工作区</small><span id="workspacePath"></span></div>
+          <div><small id="idLabel">会话 ID</small><code id="targetId"></code></div>
+        </div>
+      </main>
+    </div>
+    <p id="warning" role="alert" hidden></p>
+    <section id="activityPage" hidden>
+      <h2 id="activityTitle">还没有执行记录</h2>
+      <p id="activityMeta">任务发出后的状态和回复会显示在这里。</p>
+      <pre id="reply"></pre>
+    </section>
+  </body>
+</html>
