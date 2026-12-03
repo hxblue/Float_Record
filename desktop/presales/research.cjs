@@ -170,4 +170,35 @@ function researchMarkdown(project) {
   );
 }
 
-module.exports = { publicUrl, validateResearch, researchResult, researchCompany, researchMarkdown };
+function publishResearchDocument(project) {
+  const latest = project.documents.at(-1);
+  if (!project.background || (latest && latest.origin !== 'research')) {
+    return;
+  }
+  const content = researchMarkdown(project);
+  if (content.length > 50000) {
+    throw new Error('调研参考超过文档容量，旧文档和调研结果已保留，请缩小调研范围。');
+  }
+  if (latest?.content === content) {
+    return;
+  }
+  project.documents.push({
+    version: (latest?.version || 0) + 1,
+    title: (project.name + ' · 会前调研').slice(0, 200),
+    content,
+    summary: '会前公开资料与待核实事项，可直接用于沟通提示；来源和检索时间见正文。',
+    noteIds: [],
+    evidence: [],
+    origin: 'research',
+    at: project.background.retrievedAt,
+  });
+}
+
+module.exports = {
+  publicUrl,
+  validateResearch,
+  researchResult,
+  researchCompany,
+  researchMarkdown,
+  publishResearchDocument,
+};

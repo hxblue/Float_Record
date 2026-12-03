@@ -80,7 +80,7 @@ function documentVersion(draft, host, evidenceHost) {
   host.replaceChildren();
   evidenceHost.replaceChildren();
   if (!draft) {
-    host.append(element('p', '导入录音后生成文档，也可先填写已有文档作为初稿。', 'hint'));
+    host.append(element('p', '会前调研成功会自动生成初稿；也可导入录音或填写已有方案。', 'hint'));
     return;
   }
   host.append(
@@ -99,7 +99,7 @@ function documentVersion(draft, host, evidenceHost) {
   }
 }
 
-function renderGuidance(value, projectId) {
+function renderGuidance(value, projectId, binding) {
   const $ = (id) => document.getElementById(id);
   const statuses = {
     connecting: '连接中',
@@ -109,8 +109,11 @@ function renderGuidance(value, projectId) {
     unavailable: '提示不可用',
   };
   if (!value || value.projectId !== projectId) {
-    $('guideStatus').textContent = '尚未开启';
-    $('guideHint').textContent = '保存项目文档并启用通话提示后，在交流中给出追问建议。';
+    const enabled = binding?.projectId === projectId && binding.guidance;
+    $('guideStatus').textContent = enabled ? '已开启 · 等待录音' : '尚未开启';
+    $('guideHint').textContent = enabled
+      ? '开始普通录音后，会结合项目文档与当前谈话给出沟通建议。'
+      : '会前调研会自动生成初始文档；点击“开启通话提示”，开始录音后即可获得建议。';
     $('guideQuote').textContent = $('guideError').textContent = '';
     return;
   }

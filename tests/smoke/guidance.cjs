@@ -40,26 +40,54 @@ function services() {
   };
 }
 
+async function researchReference(page, presales, waitFor) {
+  presales.jobs.services.researchKey = () => 'synthetic';
+  presales.jobs.services.research = async () => ({
+    summary: DOCUMENT,
+    sources: [{ title: '合成测试来源', url: 'https://company.example/about' }],
+  });
+  await page.executeJavaScript(`document.getElementById('newResearch').click();
+    document.querySelector('#companyResearchForm [name="company"]').value='合成测试客户';
+    document.getElementById('companyResearchForm').requestSubmit(); void 0`);
+  await waitFor(
+    () => presales.store.read().projects[0]?.research?.status === 'done',
+    'pre-call research produces reference',
+  );
+  const projectId = presales.store.read().projects[0].id;
+  assert.equal(presales.store.get(projectId).documents[0].origin, 'research');
+  return projectId;
+}
+
+async function checkPostCall(presales, projectId, waitFor) {
+  await waitFor(
+    () => presales.store.get(projectId).recordings[0]?.status === 'done',
+    'post-call document includes research',
+  );
+  const project = presales.store.get(projectId);
+  assert.equal(project.documents[0].origin, 'research');
+  const latest = project.documents.at(-1);
+  assert.equal(latest.version, 2);
+  assert.equal(latest.origin, 'ai');
+  assert(latest.content.includes(DOCUMENT));
+  assert(latest.content.includes('company.example'));
+  assert(latest.content.includes('持续更新项目文档'));
+  assert(latest.content.includes('不代表客户确认'));
+  assert.equal(latest.evidence.length, 1);
+}
+
 async function check({ session, presales, guidance, waitFor }) {
   const float = session.floating.webContents;
   await float.executeJavaScript('window.floatDesktop.openProjects()');
   const page = session.projects.webContents;
-  const created = await page.executeJavaScript(`window.floatDesktop.createProject({
-    number:'GUIDE-1',name:'文档沟通辅助',company:'合成测试客户',owner:'测试'})`);
-  assert.equal(created.ok, true);
-  const projectId = created.id;
-  const saved = await page.executeJavaScript(`window.floatDesktop.saveProjectDocument({
-    projectId:${JSON.stringify(projectId)},title:'通话前的参考方案',content:${JSON.stringify(DOCUMENT)},version:0})`);
-  assert.equal(saved.ok, true);
+  const projectId = await researchReference(page, presales, waitFor);
   await page.executeJavaScript(`(async () => {
     const deadline = Date.now() + 5000;
-    while (document.getElementById('guidanceEnabled').disabled) {
-      if (Date.now() > deadline) throw new Error('Guidance option did not enable after saving document');
+    while (document.getElementById('toggleGuidance').disabled || document.getElementById('project').hidden) {
+      if (Date.now() > deadline) throw new Error('Guidance option did not enable after research');
       await new Promise(resolve => setTimeout(resolve, 20));
     }
     document.getElementById('kind').value = 'customer';
-    document.getElementById('guidanceEnabled').checked = true;
-    document.getElementById('bind').click();
+    document.getElementById('toggleGuidance').click();
   })()`);
   await waitFor(
     () => presales.store.read().binding?.guidance === true,
@@ -102,10 +130,11 @@ async function check({ session, presales, guidance, waitFor }) {
   await waitFor(() => session.snapshot.phase === 'idle', 'guided recording saved');
   assert.equal(guidance.segment, null);
   assert.equal(guidance.snapshot.status, 'ended');
-  assert.equal(presales.store.get(projectId).documents[0].content, DOCUMENT);
+  assert(presales.store.get(projectId).documents[0].content.includes(DOCUMENT));
+  await checkPostCall(presales, projectId, waitFor);
   await page.executeJavaScript('window.floatDesktop.selectProject(null)');
   console.log(
-    'GUIDANCE_SMOKE_OK: opt-in UI, shared synthetic capture, document quotation, passive window, pause/resume, ASR outage preserves recording, saved audio; ASR/model mocked.',
+    'GUIDANCE_SMOKE_OK: company-only research, automatic reference, one-click enable, shared synthetic capture, document quotation, passive window, pause/resume, ASR outage preserves recording; cloud mocked.',
   );
 }
 

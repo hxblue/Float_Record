@@ -18,9 +18,11 @@
 
 企业调研只需要百炼密钥，独立于文档整理配置。成功结果必须包含公开背景正文与有效 HTTP(S) 来源，保存检索时间；无来源、取消、网络或格式失败不覆盖上次成功结果。未完成作业重启后标记中断，手动重试，不自动重新请求。`openResearchSource({projectId,index})` 仅从已保存来源中解析链接、再次校验后交给系统浏览器，页面不能指定任意打开目标。
 
-背景独立存入 `project.background` 和 `project.research` 状态，不自动成为客户需求或客户确认。用户可将调研结果放入文档编辑器，核对后按已有人工稿接口保存新版本，原有版本仍保留。正文、来源标题均作为纯文本渲染。
+背景保留在 `project.background`，成功后同一原子提交自动生成 `origin:'research'` 的初始项目文档，包含来源、检索时间与公开资料待核实标记。该文档可直接作为通话参考，不要求复制到编辑器后再保存，不创建客户原话、需求或客户确认。当前版本仍为 research 时再次成功调研生成新版本；已有人工或沟通整理版本保持原样，最新背景另作为后续整理的独立输入。
 
-`researchDraft({projectId})` 返回已保存背景生成的 `{ok:true,content}`，只供编辑器预填，不直接提交文档。调研状态复用 `PROJECT_PHASES`：preparing → done/failed/cancelled；重试从 preparing 重入，后台项目作业结束后才释放锁。持久化背景读取时校验正文、时间、来源结构和 HTTP(S) 网址；损坏档案沿用禁止覆盖策略。
+旧档案已有背景但没有文档时，读取校验后补齐确定性的调研初稿，下一次正常写入持久化，不额外调用模型。会前调研、人工文档、录后整理都可作为已保存参考；通话开始仍冻结其版本和正文。页面提供显式“开启通话提示”按钮，一次保存该项目关联与提示选项，随后等待普通录音，不自动采集音频。
+
+`researchDraft({projectId})` 返回已保存背景生成的 `{ok:true,content}`，保留为只读兼容接口；页面“查看项目文档”直接定位已自动生成的文档。调研状态复用 `PROJECT_PHASES`：preparing → done/failed/cancelled；重试从 preparing 重入，后台项目作业结束后才释放锁。持久化背景读取时校验正文、时间、来源结构和 HTTP(S) 网址；损坏档案沿用禁止覆盖策略。
 
 ### 通话中的文档提示
 
@@ -40,7 +42,7 @@
 - `storeRecording` 成功保存、sync/close 后，以不可变绑定和原录音 ID 创建独立项目副本，再排队。结果可附加 `project:{status,projectId?,error?}`，不改变原有 `ok/handoff` 含义。项目归档或处理失败不能将已保存录音报告为保存失败。没有项目绑定时不上传音频。
 - `importProjectRecording` 通过宿主文件选择器取路径。页面仅传项目和类型，不能提交任意源路径。`openProjectRecording` 仅根据已归档 ID 打开派生的原录音路径。项目副本与会话缓存分别持有，删除缓存不影响项目副本。
 - `retryProjectRecording`、`cancelProjectJob` 按项目与录音 ID 操作。每个项目同一时间仅有一个处理者，后续录音先归档并排队。每个 await 后在提交结果前检查取消。以录音 ID 和起始时间去重已保存段落；失败、取消保留段落和旧文档，重启不自动重投。
-- `saveProjectDocument` 携带已显示的版本号，乐观并发校验失败不覆盖。`addProjectNote` 保存补充原文；`updateProjectDocument` 显式重新整理全部记录。生成只读全部原文和最近人工初稿，不把旧 AI 正文当作事实。引用按记录/句子索引解析为原话并校验，非法引用不发布新版本。`exportProjectDocument` 只导出指定已保存版本，经宿主保存对话框确定路径。
+- `saveProjectDocument` 携带已显示的版本号，乐观并发校验失败不覆盖。`addProjectNote` 保存补充原文；`updateProjectDocument` 显式重新整理全部记录。生成读取全部原文、最近人工初稿和独立的公开调研背景，不把旧 AI 正文当作事实；程序将调研正文、来源和检索时间保留为独立段落。引用按记录/句子索引解析为原话并校验，非法引用不发布新版本。`exportProjectDocument` 只导出指定已保存版本，经宿主保存对话框确定路径。
 
 处理状态由 `PROJECT_PHASES` 定义：queued → preparing → transcribing → updating → done；任一运行阶段可进入 failed/cancelled，手动继续从 queued 重入。持久化中的非终态在重启读取时标记 failed，保留原录音与已完成记录。原录音保存失败不产生售前作业，停止或云端失败不删除原录音。
 

@@ -25,10 +25,10 @@ const researchView = new window.ResearchView({
   openSettings: (message) => serviceSettings.open(message),
   selected: () => selected,
   showProject: select,
-  openDraft: (content) => {
-    edit();
-    $('documentContent').value = [$('documentContent').value, content].filter(Boolean).join('\n\n');
-    $('documentForm').scrollIntoView({ block: 'start' });
+  showDocument: () => {
+    version = 'latest';
+    render();
+    $('documentView').scrollIntoView({ block: 'start' });
   },
 });
 
@@ -134,10 +134,13 @@ function render() {
   researchView.render(current, state, editingVersion !== null);
   $('bind').disabled = $('unbind').disabled = state.recording || !!state.warning;
   $('guidanceEnabled').disabled = state.recording || !!state.warning || !current.documents.length;
+  const enabled = state.binding?.projectId === selected && state.binding.guidance;
+  $('toggleGuidance').disabled = state.recording || !!state.warning || !current.documents.length;
+  $('toggleGuidance').textContent = enabled ? '关闭通话提示' : '开启通话提示';
   const reference = current.documents.at(-1);
   $('guidanceReference').textContent = reference
     ? `下次通话参考：${reference.title} · V${reference.version}；录音开始时固定版本。`
-    : '请先填写并保存参考文档，再启用通话提示。';
+    : '完成会前调研会自动生成参考文档，也可填写已有方案。';
   $('bind').textContent = state.binding?.projectId === selected ? '更新关联与类型' : '关联后续录音';
   for (const id of ['updateDocument', 'editDocument']) {
     $(id).disabled = busy || !!state.warning;
@@ -153,7 +156,7 @@ function render() {
   });
   view.notes(current, $('notes'));
   renderVersions(current);
-  view.renderGuidance(state.guidance, selected);
+  view.renderGuidance(state.guidance, selected, state.binding);
 }
 
 function renderVersions(current) {
@@ -161,7 +164,7 @@ function renderVersions(current) {
   for (const item of [...current.documents].reverse()) {
     $('version').append(
       new Option(
-        `V${item.version} · ${item.origin === 'manual' ? '人工编辑' : 'AI 整理'}`,
+        `V${item.version} · ${item.origin === 'research' ? '会前调研' : item.origin === 'manual' ? '人工编辑' : 'AI 整理'}`,
         String(item.version),
       ),
     );
@@ -223,9 +226,21 @@ function installForms() {
   });
 }
 
+async function toggleGuidance() {
+  const id = selected;
+  const enabled = !(state.binding?.projectId === id && state.binding.guidance);
+  if (await action('selectProject', { projectId: id, kind: $('kind').value, guidance: enabled })) {
+    if (selected === id) {
+      $('guidanceEnabled').checked = enabled;
+    }
+    await refresh();
+  }
+}
+
 function install() {
   serviceSettings.install();
   researchView.install();
+  $('toggleGuidance').addEventListener('click', toggleGuidance);
   $('newResearch').addEventListener('click', () => {
     researching = true;
     creating = false;
@@ -279,7 +294,7 @@ function install() {
   const unsubscribe = api.onProjectsChanged(refresh);
   const stopGuidance = api.onGuidance((value) => {
     state.guidance = value;
-    view.renderGuidance(value, selected);
+    view.renderGuidance(value, selected, state.binding);
   });
   window.addEventListener('beforeunload', unsubscribe, { once: true });
   window.addEventListener('beforeunload', stopGuidance, { once: true });

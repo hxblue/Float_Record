@@ -14,6 +14,7 @@ const {
   researchResult,
 } = require('../desktop/presales/research.cjs');
 const { ProjectStore } = require('../desktop/presales/store.cjs');
+const { documentInput, resolveDraft } = require('../desktop/presales/document.cjs');
 
 const SUMMARY = '合成企业从事智能物流业务。[ref_1] 实际业务量与客户需求仍待交流核实。';
 function payload(sources = [{ title: '企业官网', url: 'https://company.example/about' }]) {
@@ -120,7 +121,7 @@ test('empty sources and truncated results are rejected; invalid links are never 
   assert.throws(() => publicUrl('data:text/html,hello'), /HTTP/);
 });
 
-test('research needs only DashScope and keeps public background separate from documents and customer evidence', async (context) => {
+test('research creates an initial reference document without inventing customer evidence', async (context) => {
   const { store, projectId, directory } = fixture(context);
   const jobs = new ProjectJobs(store, () => {}, {
     configuration: () => {
@@ -134,17 +135,78 @@ test('research needs only DashScope and keeps public background separate from do
   const project = new ProjectStore(directory).get(projectId);
   assert.equal(project.background.summary, SUMMARY);
   assert.equal(project.research.status, 'done');
-  assert.deepEqual(project.documents, []);
+  assert.equal(project.documents.length, 1);
+  assert.equal(project.documents[0].origin, 'research');
+  assert.match(project.documents[0].content, /不代表客户确认/);
+  assert.match(project.documents[0].content, /company.example/);
+  assert.deepEqual(project.documents[0].evidence, []);
+  store.bind({ projectId, kind: 'customer', guidance: true });
+  assert.equal(store.read().binding.guidance, true);
   assert.deepEqual(project.requirements, []);
   assert.deepEqual(project.notes, []);
   assert.match(researchMarkdown(project), /不代表客户确认/);
   assert.match(researchMarkdown(project), /https:\/\/company.example/);
 });
 
+test('research reference versions refresh safely and never replace a manual document', (context) => {
+  const { store, projectId } = fixture(context);
+  store.saveResearch(projectId, researchResult(payload()));
+  const initial = store.get(projectId).documents[0];
+  store.saveResearch(projectId, {
+    ...researchResult(payload()),
+    summary: '更新的公开背景，仍待核实。',
+  });
+  assert.equal(store.get(projectId).documents.length, 2);
+  assert.deepEqual(store.get(projectId).documents[0], initial);
+  assert.throws(
+    () => store.saveDocument(projectId, { title: '旧编辑', content: '尚未保存' }, 0),
+    /文档已更新/,
+  );
+  store.saveDocument(
+    projectId,
+    { title: '人工方案', content: '人工保留的产品方案', summary: '人工方案', origin: 'manual' },
+    2,
+  );
+  const documents = store.get(projectId).documents;
+  store.saveResearch(projectId, { ...researchResult(payload()), summary: '再次检索的公开背景' });
+  assert.deepEqual(store.get(projectId).documents, documents);
+  store.addNote(projectId, { kind: 'customer', text: '客户说明当前仍在核实业务量。' });
+  const input = documentInput(store.get(projectId));
+  assert.equal(input.publicResearch.summary, '再次检索的公开背景');
+  assert.equal(input.publicResearch.sources.length, 1);
+  assert.equal(input.currentDocument.content, '人工保留的产品方案');
+  assert.equal(input.records.length, 1);
+  const result = resolveDraft(store.get(projectId), input.records, {
+    title: '沟通整理',
+    content: '业务量仍待核实。',
+    summary: '待核实',
+    evidence: [{ ref: 'R1', sentence: 1 }],
+  });
+  assert.match(result.content, /再次检索的公开背景/);
+  assert.match(result.content, /company.example/);
+  assert.match(result.content, /业务量仍待核实/);
+  assert.match(result.content, /不代表客户确认/);
+});
+
+test('older archives with research but no documents can enable guidance without a manual copy', (context) => {
+  const { store, projectId, directory } = fixture(context);
+  store.saveResearch(projectId, researchResult(payload()));
+  const archive = store.read();
+  archive.projects[0].documents = [];
+  fs.writeFileSync(store.filename, JSON.stringify(archive));
+  const reopened = new ProjectStore(directory);
+  assert.equal(reopened.get(projectId).documents[0].origin, 'research');
+  reopened.bind({ projectId, kind: 'customer', guidance: true });
+  const again = new ProjectStore(directory).get(projectId);
+  assert.equal(again.documents.length, 1);
+  assert.match(again.documents[0].content, /company.example/);
+});
+
 test('failed or cancelled refresh keeps prior research and discards late results', async (context) => {
   const { store, projectId } = fixture(context);
   store.saveResearch(projectId, researchResult(payload()));
   const original = store.get(projectId).background;
+  const originalDocuments = store.get(projectId).documents;
   const deferred = Promise.withResolvers();
   const jobs = new ProjectJobs(store, () => {}, {
     researchKey: () => 'synthetic',
@@ -158,6 +220,7 @@ test('failed or cancelled refresh keeps prior research and discards late results
   deferred.resolve({ ...researchResult(payload()), summary: '不应覆盖的迟到结果' });
   await operation;
   assert.deepEqual(store.get(projectId).background, original);
+  assert.deepEqual(store.get(projectId).documents, originalDocuments);
   assert.equal(store.get(projectId).research.status, 'cancelled');
   jobs.services.research = async () => {
     throw new Error('synthetic offline');
@@ -165,6 +228,7 @@ test('failed or cancelled refresh keeps prior research and discards late results
   await jobs.research(projectId);
   assert.deepEqual(store.get(projectId).background, original);
   assert.equal(store.get(projectId).research.status, 'failed');
+  assert.deepEqual(store.get(projectId).documents, originalDocuments);
 });
 
 test('opening an interrupted research archive preserves the last success and waits for explicit retry', (context) => {

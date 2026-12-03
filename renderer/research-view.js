@@ -1,8 +1,16 @@
 'use strict';
 
 window.ResearchView = class ResearchView {
-  constructor({ api, notice, refresh, selected, showProject, openDraft, openSettings }) {
-    Object.assign(this, { api, notice, refresh, selected, showProject, openDraft, openSettings });
+  constructor({ api, notice, refresh, selected, showProject, showDocument, openSettings }) {
+    Object.assign(this, {
+      api,
+      notice,
+      refresh,
+      selected,
+      showProject,
+      showDocument,
+      openSettings,
+    });
     this.$ = (id) => document.getElementById(id);
     this.dates = new Intl.DateTimeFormat('zh-CN', {
       dateStyle: 'short',
@@ -39,7 +47,7 @@ window.ResearchView = class ResearchView {
     this.$('researchProject').disabled = busy || !!state.warning;
     this.$('researchProject').textContent = active ? '正在联网调研…' : '按公司名称调研';
     this.$('stopResearch').hidden = !active;
-    this.$('useResearchDraft').disabled = !project.background || busy || editing;
+    this.$('useResearchDraft').disabled = !project.documents.length || busy || editing;
     this.$('researchStatus').textContent =
       project.research?.error || (active ? '正在检索企业公开资料' : '');
     const host = this.$('researchBackground');
@@ -102,12 +110,6 @@ window.ResearchView = class ResearchView {
     this.$('stopResearch').addEventListener('click', () =>
       this.call('cancelProjectJob', { projectId: this.selected() }).then(this.refresh),
     );
-    this.$('useResearchDraft').addEventListener('click', async () => {
-      const id = this.selected();
-      const result = await this.call('researchDraft', { projectId: id });
-      if (result && this.selected() === id) {
-        this.openDraft(result.content);
-      }
-    });
+    this.$('useResearchDraft').addEventListener('click', () => this.showDocument());
   }
 };

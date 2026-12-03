@@ -133,12 +133,12 @@
             </details>
             <div class="research-tools">
               <button id="stopResearch" type="button" hidden>停止调研</button
-              ><button id="useResearchDraft" type="button" disabled>放入文档编辑器</button
+              ><button id="useResearchDraft" type="button" disabled>查看项目文档</button
               ><small id="researchStatus" role="status"></small>
             </div>
             <div id="researchBackground"></div>
             <p class="hint">
-              公开资料草稿需核实企业主体和时效，不代表客户已确认需求。放入编辑器核对保存后，可用作文档沟通提示的参考。
+              调研成功会自动形成初始项目文档，可直接开启通话提示。公开资料保留来源与待核实标记，不代表客户已确认需求；已有人工文档会保留。
             </p>
           </section>
           <section class="binding">
@@ -154,7 +154,7 @@
             <label class="guidance-option"
               ><input id="guidanceEnabled" type="checkbox" />通话中依据项目文档给出沟通提示</label
             >
-            <p class="hint" id="guidanceReference">请先填写并保存参考文档。</p>
+            <p class="hint" id="guidanceReference">完成会前调研即可生成参考文档。</p>
             <p class="hint">
               开启提示会将当前音源实时发送到百炼，并将谈话与文档节选交给文字模型生成建议。通话双方都需纳入时请在录音设置选择“全部音源”；只选麦克风可能听不到对方。
             </p>
@@ -166,8 +166,11 @@
             <div class="section-heading">
               <h3>沟通提示</h3>
               <small id="guideStatus">尚未开启</small>
+              <button id="toggleGuidance" type="button" class="primary" disabled>
+                开启通话提示
+              </button>
             </div>
-            <p id="guideHint">保存项目文档并启用通话提示后，在交流中给出追问建议。</p>
+            <p id="guideHint">会前调研会自动生成参考文档，开启后在通话中给出沟通建议。</p>
             <blockquote id="guideQuote"></blockquote>
             <p id="guideError" class="hint"></p>
           </section>

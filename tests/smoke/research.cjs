@@ -27,6 +27,7 @@ function services() {
 }
 
 async function refreshExisting(page, presales, projectId, waitFor) {
+  const documents = presales.store.get(projectId).documents;
   await page.executeJavaScript(`document.getElementById('researchWebsite').value='https://company.example';
     document.getElementById('researchProject').click(); void 0`);
   await waitFor(() => {
@@ -37,7 +38,7 @@ async function refreshExisting(page, presales, projectId, waitFor) {
     );
   }, 'existing project research refresh');
   assert.equal(presales.store.read().projects.length, 1);
-  assert.equal(presales.store.get(projectId).documents.length, 1);
+  assert.deepEqual(presales.store.get(projectId).documents, documents);
   const invalid = await page.executeJavaScript(
     `window.floatDesktop.openResearchSource({projectId:${JSON.stringify(projectId)},index:99})`,
   );
@@ -112,15 +113,30 @@ async function check({ session, presales, waitFor }) {
   })()`);
   const project = presales.store.get(projectId);
   assert.equal(project.owner, '');
-  assert.equal(project.documents.length, 0);
+  assert.equal(project.documents.length, 1);
+  assert.equal(project.documents[0].origin, 'research');
   assert.equal(presales.store.read().binding, null);
   await checkMissingKey(page, presales, projectId, waitFor);
   await checkOptionalWebsite(page, presales, projectId, waitFor);
+  await page.executeJavaScript(`document.getElementById('toggleGuidance').click(); void 0`);
+  await waitFor(
+    () => presales.store.read().binding?.guidance === true,
+    'research reference enables guidance directly',
+  );
+  await page.executeJavaScript(`(async () => {
+    const deadline=Date.now()+3000;
+    while(!document.getElementById('guideStatus').textContent.includes('已开启')){
+      if(Date.now()>deadline)throw Error('Guidance enable status did not render');
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+  })()`);
   const denied = await floating.executeJavaScript(
     'window.floatDesktop.startCompanyResearch({company:"不应创建"})',
   );
   assert.equal(denied.ok, false);
   await page.executeJavaScript(`document.getElementById('useResearchDraft').click(); void 0`);
+  const previousVersions = presales.store.get(projectId).documents.length;
+  await page.executeJavaScript(`document.getElementById('editDocument').click(); void 0`);
   await page.executeJavaScript(`(async () => {
     const deadline=Date.now()+4000;
     while(!document.getElementById('documentContent').value.includes('不代表客户确认')) {
@@ -130,10 +146,10 @@ async function check({ session, presales, waitFor }) {
     document.getElementById('documentForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
   })()`);
   await waitFor(
-    () => presales.store.get(projectId).documents.length === 1,
+    () => presales.store.get(projectId).documents.length === previousVersions + 1,
     'reviewed research draft save',
   );
-  assert.match(presales.store.get(projectId).documents[0].content, /company.example/);
+  assert.match(presales.store.get(projectId).documents.at(-1).content, /company.example/);
   await refreshExisting(page, presales, projectId, waitFor);
   await page.executeJavaScript(`document.getElementById('projectName').scrollIntoView();
     new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);

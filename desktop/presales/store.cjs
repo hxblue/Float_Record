@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { PROJECT_PHASES } = require('../../shared/contracts.js');
-const { publicUrl, validateResearch } = require('./research.cjs');
+const { publicUrl, publishResearchDocument, validateResearch } = require('./research.cjs');
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const KINDS = ['unknown', 'customer', 'internal'];
@@ -42,6 +42,9 @@ function validateArchive(value) {
     }
     validateRecords(project);
     validateResearch(project);
+    if (!project.documents.length) {
+      publishResearchDocument(project);
+    }
     if (project.research && !FINISHED.includes(project.research.status)) {
       project.research = {
         status: PROJECT_PHASES.FAILED,
@@ -199,6 +202,7 @@ class ProjectStore {
         website: project.website || '',
       };
       project.research = { status: PROJECT_PHASES.DONE, error: '' };
+      publishResearchDocument(project);
     });
   }
 
