@@ -54,6 +54,19 @@ test('a company name alone creates a durable research project without inventing 
   assert.equal(store.read().projects.length, 1);
 });
 
+test('blank optional websites are absent while explicitly supplied invalid websites remain rejected', (context) => {
+  const { store, projectId, directory } = fixture(context);
+  for (const value of [undefined, '', '   ', '\t\n']) {
+    assert.equal(publicUrl(value, true), '');
+    store.setWebsite(projectId, value);
+    assert.equal(new ProjectStore(directory).get(projectId).website, '');
+  }
+  assert.throws(() => publicUrl('https://', true), /官网可留空/);
+  assert.throws(() => publicUrl('天津申泰柯', true), /官网可留空/);
+  assert.throws(() => publicUrl(''), /网址/);
+  assert.throws(() => publicUrl('javascript:alert(1)', true), /HTTP/);
+});
+
 test('search requests preserve voice-desk public-search flags and send no private project content', async () => {
   let requests = 0;
   const project = {

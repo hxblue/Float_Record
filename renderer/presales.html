@@ -86,14 +86,18 @@
                 maxlength="200"
                 placeholder="尽量填写公司全称"
             /></label>
-            <label
-              >官网（可选，辅助区分同名公司）<input
+          </div>
+          <details class="research-options">
+            <summary>补充官网（选填，没有也可以调研）</summary>
+            <label class="research-website"
+              >官网<input
                 name="website"
                 type="url"
                 maxlength="600"
-                placeholder="https://"
+                placeholder="例如 https://example.com"
             /></label>
-          </div>
+            <p class="hint">仅用于辅助区分同名公司。不知道官网时，留空即可。</p>
+          </details>
           <button id="startCompanyResearch" class="primary" type="submit">开始联网调研</button>
           <button id="cancelResearchForm" type="button">返回项目</button>
           <p class="hint">
@@ -113,15 +117,20 @@
           <section aria-label="会前企业背景">
             <div class="section-heading">
               <h3>会前企业背景</h3>
-              <button id="researchProject" type="button">联网调研</button>
+              <button id="researchProject" type="button">按公司名称调研</button>
             </div>
-            <label class="research-website"
-              >官网（可选，辅助核实企业主体）<input
-                id="researchWebsite"
-                type="url"
-                maxlength="600"
-                placeholder="https://"
-            /></label>
+            <p class="hint">直接使用上方客户公司名称调研，无需提供官网。</p>
+            <details class="research-options">
+              <summary>补充官网（选填，没有也可以调研）</summary>
+              <label class="research-website"
+                >官网<input
+                  id="researchWebsite"
+                  type="url"
+                  maxlength="600"
+                  placeholder="例如 https://example.com"
+              /></label>
+              <p class="hint">仅用于辅助核实企业主体。不知道官网时，留空即可。</p>
+            </details>
             <div class="research-tools">
               <button id="stopResearch" type="button" hidden>停止调研</button
               ><button id="useResearchDraft" type="button" disabled>放入文档编辑器</button

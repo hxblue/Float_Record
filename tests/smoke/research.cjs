@@ -44,13 +44,34 @@ async function refreshExisting(page, presales, projectId, waitFor) {
   assert.equal(invalid.ok, false);
 }
 
+async function checkOptionalWebsite(page, presales, projectId, waitFor) {
+  const previous = presales.store.get(projectId).background.retrievedAt;
+  await page.executeJavaScript(`(async () => {
+    const field=document.getElementById('researchWebsite');
+    if(field.required || field.closest('details').open)throw Error('Website should be optional and collapsed');
+    field.value='只有公司名称';document.getElementById('researchProject').click();
+    const deadline=Date.now()+3000;
+    while(!document.getElementById('notice').textContent.includes('官网可留空')){
+      if(Date.now()>deadline)throw Error('Optional website error was not shown');
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    field.value='';document.getElementById('researchProject').click();
+  })()`);
+  await waitFor(() => {
+    const project = presales.store.get(projectId);
+    return project.research.status === 'done' && project.background.retrievedAt !== previous;
+  }, 'retry research using only company name');
+  assert.equal(presales.store.get(projectId).website, '');
+  assert.equal(await page.executeJavaScript(`document.getElementById('notice').hidden`), true);
+}
+
 async function check({ session, presales, waitFor }) {
   const floating = session.floating.webContents;
   assert.equal((await floating.executeJavaScript('window.floatDesktop.openProjects()')).ok, true);
   const page = session.projects.webContents;
   await page.executeJavaScript(`document.getElementById('newResearch').click();
     document.querySelector('#companyResearchForm [name="company"]').value='合成物流企业';
-    document.getElementById('companyResearchForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})); void 0`);
+    document.getElementById('companyResearchForm').requestSubmit(); void 0`);
   await waitFor(
     () => presales.store.read().projects[0]?.research?.status === 'done',
     'company-only research',
@@ -67,6 +88,7 @@ async function check({ session, presales, waitFor }) {
   assert.equal(project.owner, '');
   assert.equal(project.documents.length, 0);
   assert.equal(presales.store.read().binding, null);
+  await checkOptionalWebsite(page, presales, projectId, waitFor);
   const denied = await floating.executeJavaScript(
     'window.floatDesktop.startCompanyResearch({company:"不应创建"})',
   );

@@ -133,6 +133,17 @@ small,
   display: flex;
   margin: 12px 0;
 }
+.research-options {
+  margin: 12px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.research-options summary {
+  cursor: pointer;
+}
+.research-options input {
+  color: var(--ink);
+}
 .research-tools {
   display: flex;
   align-items: center;

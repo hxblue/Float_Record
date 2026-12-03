@@ -17,6 +17,7 @@ window.ResearchView = class ResearchView {
       if (!result.ok) {
         throw new Error(result.error);
       }
+      this.notice();
       return result;
     } catch (error) {
       this.notice(error.message || '企业调研操作未完成，请重试。');
@@ -33,7 +34,7 @@ window.ResearchView = class ResearchView {
     }
     this.$('researchWebsite').disabled = busy;
     this.$('researchProject').disabled = busy || !!state.warning;
-    this.$('researchProject').textContent = active ? '正在联网调研…' : '联网调研';
+    this.$('researchProject').textContent = active ? '正在联网调研…' : '按公司名称调研';
     this.$('stopResearch').hidden = !active;
     this.$('useResearchDraft').disabled = !project.background || busy || editing;
     this.$('researchStatus').textContent =

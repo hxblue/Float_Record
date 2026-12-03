@@ -3,20 +3,21 @@
 class ResearchError extends Error {}
 
 function publicUrl(value, optional = false) {
-  if (optional && (value === undefined || value === '')) {
+  if (optional && (value === undefined || (typeof value === 'string' && !value.trim()))) {
     return '';
   }
+  const optionalMessage = '官网可留空，直接按公司名称调研；如填写，请使用完整的 HTTP(S) 网址。';
   if (typeof value !== 'string' || value.length > 2048) {
-    throw new Error('请填写有效的 HTTP(S) 网址。');
+    throw new Error(optional ? optionalMessage : '请填写有效的 HTTP(S) 网址。');
   }
   let url;
   try {
     url = new URL(value.trim());
   } catch {
-    throw new Error('请填写包含 http:// 或 https:// 的网址。');
+    throw new Error(optional ? optionalMessage : '请填写包含 http:// 或 https:// 的网址。');
   }
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
-    throw new Error('来源或官网只支持不含账号密码的 HTTP(S) 网址。');
+    throw new Error(optional ? optionalMessage : '来源只支持不含账号密码的 HTTP(S) 网址。');
   }
   return url.href;
 }
