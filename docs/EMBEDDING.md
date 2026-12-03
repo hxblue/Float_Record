@@ -137,9 +137,9 @@ npm run quality 统一运行语法树纪律检查、Prettier、零警告 ESLint�
 
 新增 desktop:instance-smoke（独立临时 profile + 隐藏实际 main，验证单实例唤起），desktop:handoff-smoke（合成音源 + 临时音频/outbox，验证真实 WAV/转换失败回退、关闭交接、丢失目录、保存失败）。代码/自动化已完成，真实 DSH 接收和 Voice/Agent 链路尚未联调，不能以启动快捷方式冒充文件交付。
 
-本轮完整副本 archive/Float_Record/2026-10-22_before-PRD 保留修改前程序、依赖和资源，应用哈希见 BACKUP_MANIFEST.json。备份中快捷方式仍指向原路径，恢复到其他路径后需重建；本机偏好快照另存。备份不替代真实音频和系统权限备份。
+原工作区记录的完整副本 archive/Float_Record/2026-10-22_before-PRD 未收入独立仓库，本次拆分未验证其可用性。原记录包含程序、依赖、资源和 BACKUP_MANIFEST.json。取得并核对备份后，恢复到其他路径需重建快捷方式；本机偏好快照另存。备份不替代真实音频和系统权限备份。
 
-2026-10-28 结构整理前另有源码快照 archive/Float_Record/2026-10-28_before-cleanup（相对工作区）。该快照有源码/资源/锁文件和哈希清单，不含依赖目录、诊断、真实录音或用户配置；恢复步骤和剩余产品限制见 TECH_DEBT.md。DSH_HANDOFF.md 协议及已有启动入口保持不变。
+原工作区另记录 2026-10-28 结构整理前的源码快照 archive/Float_Record/2026-10-28_before-cleanup，未收入独立仓库。该历史快照记录包含源码、资源、锁文件和哈希清单，不含依赖目录、诊断、真实录音或用户配置；恢复条件及剩余产品限制见 TECH_DEBT.md。DSH_HANDOFF.md 协议及已有启动入口保持不变。
 
 每轮追加 CHANGELOG.md/TEST_LOG.md，接口变更同时维护本文和 USER_GUIDE.md；PRD 真值记录行为，原人工通过标记保留，新实现只标 [o]。物理鼠标手感、混合 DPI 多屏、系统音频和长录音仍需人工设备验收。
 

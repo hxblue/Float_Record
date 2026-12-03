@@ -87,9 +87,9 @@ WAV 转换失败仍保留原始录音；清单会写明实际格式、回退和�
 
 ## 恢复迭代前版本
 
-本轮开始前完整副本在工作区 `archive/Float_Record/2026-10-22_before-PRD`。先退出程序，再按该目录的 `RESTORE.md` 恢复到独立目录并重建快捷方式；不要直接使用备份里指向原目录的旧 .lnk。备份包含依赖与资源，校验清单为 BACKUP_MANIFEST.json，并保留本机配置快照（如果原配置存在）。
+原工作区曾记录完整副本 `archive/Float_Record/2026-10-22_before-PRD`，未收入独立仓库，本次拆分未验证其可用性。取得并核对备份后，先退出程序，再按该目录的 `RESTORE.md` 恢复到独立目录并重建快捷方式；不要直接使用备份里指向原目录的旧 .lnk。该历史备份记录包含依赖、资源、BACKUP_MANIFEST.json 和可用的本机配置快照。
 
-结构整理前的源码快照另在 `archive/Float_Record/2026-10-28_before-cleanup`，不含依赖、真实录音或用户配置。开发者恢复方法见 [技术债与整理记录](TECH_DEBT.md)。
+原工作区另记录结构整理前的源码快照 `archive/Float_Record/2026-10-28_before-cleanup`，未收入独立仓库，不含依赖、真实录音或用户配置。开发者恢复条件与方法见 [技术债与整理记录](TECH_DEBT.md)。
 
 ## 任务面板
 

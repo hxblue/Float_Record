@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-03 · 拆为独立仓库
+
+从 `Qiu-zip/HJ-Agent-autoloop` 提取 `Float_Record/` 的两条相关提交，保留本地既有适配和测试记录。新仓库为 `hxblue/Float_Record`，当前目录继续使用；提取基线保留在 `main`，本地适配和拆分维护提交位于 `codex/integrate-voice-desk`，未合并到主干。修正旧工作区文档引用并排除 Node 编译缓存。应用生产代码未因拆分改动，轻声台整合后续单独推进。[来源与分支](docs/REPOSITORY.md) · [验证记录](TEST_LOG.md)
+
 ## 2026-12-03 · 本地同步上游最新代码
 
 同步 `Qiu-zip/HJ-Agent-autoloop` 的 `main` 提交 `b9082ced5f9a09c52062db53b5c87b2b8a692798`。合并既有公司中转站适配，任务草稿和输入框口述共用已保存的服务配置。验证结果见 [测试记录](TEST_LOG.md)。

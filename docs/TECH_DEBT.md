@@ -37,6 +37,8 @@
 
 ## 回退
 
+以下位置是原工作区的历史备份记录，不在独立仓库中，也未在本次拆分中验证可用。需要先取得并核对备份，才能按后续步骤恢复。独立仓库的 Git 来源与拆分说明见 [仓库说明](REPOSITORY.md)。
+
 源码快照：`../../archive/Float_Record/2026-10-28_before-cleanup`。
 该快照包含资源和 package-lock，但不含 node_modules、诊断输出、真实录音或用户配置；文件哈希见
 `BACKUP_MANIFEST.json`。恢复时先关闭程序，将快照复制到独立目录，运行 `npm ci`、`npm run quality`

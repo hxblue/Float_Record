@@ -2,12 +2,15 @@
 
 小型透明置顶的 Windows 六边形录音悬浮窗，按 `PRD_MODULE.md` 持续迭代。蓝黄 HJ Logo、机械灰六分环、玻璃蓝录音板与陶土色设置页保持统一风格。
 
+本项目从 `Qiu-zip/HJ-Agent-autoloop` 的 `Float_Record/` 拆为独立仓库 [hxblue/Float_Record](https://github.com/hxblue/Float_Record)。提交历史、本地改动及后续分支约定见 [仓库说明](docs/REPOSITORY.md)。
+
 ## 启动
 
 推荐使用桌面 **Float Record** 快捷方式，或项目内 **Start Float Record.lnk**，均为无控制台启动。兼容 CMD 转交后立即退出，Windows 创建的 CMD 首帧仍可能短暂显示。
 
 ```powershell
-cd 'D:\Agent\AI-General architecture\Float_Record'
+git clone https://github.com/hxblue/Float_Record.git
+cd Float_Record
 npm ci
 npm run desktop:launcher
 ```
@@ -51,15 +54,14 @@ npm run desktop:handoff-smoke
 
 输入框旁的实时字幕、停留审阅与续说已接入，操作见[用户指南](docs/USER_GUIDE.md#把口述填入当前输入框)，设计取舍见[交互方案](docs/INPUT_POPOVER_PROPOSAL.md)。
 
-第一版任务面板已接入。桌面版可选回原型旧稿或新建草稿，编辑后自动保存。选工作区后可按名称查找会话、粘贴完整 ID，或选择发送时新建。点开草稿可原位续说，顶部可整理或确认发布 Codex 任务；新建和空闲会话只读，已打开的目标会话沿用原权限，执行页显示最近一次回执。[实际操作](docs/USER_GUIDE.md#任务面板) · [后续口述、执行及通知安排](../HJ-VoiceAgent/.docs/FLOAT_RECORD_INTEGRATION.md)
+第一版任务面板已接入。桌面版可选回原型旧稿或新建草稿，编辑后自动保存。选工作区后可按名称查找会话、粘贴完整 ID，或选择发送时新建。点开草稿可原位续说，顶部可整理或确认发布 Codex 任务；新建和空闲会话只读，已打开的目标会话沿用原权限，执行页显示最近一次回执。[实际操作](docs/USER_GUIDE.md#任务面板)。
 
 - [使用说明](docs/USER_GUIDE.md)：启动、录音、目录、格式、批处理、日志与恢复。
 - [嵌入开发](docs/EMBEDDING.md)：窗口、状态、内部 IPC、文件所有权、配置和安全边界。
 - [DSH 外部文件交付协议](docs/DSH_HANDOFF.md)：受支持的单实例启动/唤起方式、默认关闭的 outbox、正式完成清单及恢复/去重约定。仅 Float Record 端已实现并自动验证，真实 DSH/Voice 联调待做。
 - [贡献约定](CONTRIBUTING.md)、[工程标准](docs/ENGINEERING_STANDARDS.md) 与 [技术债清单](docs/TECH_DEBT.md)：格式、错误处理、状态/IPC/并发契约、模块边界、文件上限和渐进拆分顺序。
-- [更新日志](CHANGELOG.md)、[测试日志](TEST_LOG.md)、[桌面开发记录](DESKTOP_PLAN.md)。
-- 本轮修改前完整副本：`../archive/Float_Record/2026-10-22_before-PRD`，含依赖、资源、诊断和文件校验清单，恢复步骤见该目录 `RESTORE.md`。
-- 2026-10-28 结构整理前源码快照：`../archive/Float_Record/2026-10-28_before-cleanup`，含源码、资源、锁文件与哈希，不含依赖/用户配置/录音；恢复说明见技术债记录。
+- [更新日志](CHANGELOG.md)、[测试日志](TEST_LOG.md)、[仓库说明](docs/REPOSITORY.md)。
+- 原工作区记录的 2026-10-22 完整副本与 2026-10-28 源码快照未收入独立仓库，不能当作新克隆随附的备份；历史位置与恢复条件见 [技术债记录](docs/TECH_DEBT.md#回退)。
 
 PRD 原有人工 `[√]` 保留，新实现为 `[o]` 待审；“真值”区记录最新行为，不代替人工通过。
 
