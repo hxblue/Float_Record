@@ -36,6 +36,45 @@ test('only the exact project main frame can read archives; reads do not trigger 
   assert.equal((await read(trusted)).ok, false);
 });
 
+test('research without a saved key returns an actionable configuration result before creating or changing projects', async () => {
+  const session = createDesktopSession();
+  const frame = { url: pathToFileURL(path.resolve(__dirname, '../renderer/presales.html')).href };
+  const contents = { mainFrame: frame };
+  session.projects = { webContents: contents };
+  const panel = new PresalesPanel({ session, transport: { send: () => {} } });
+  const calls = [];
+  let key = '';
+  const id = randomUUID();
+  panel.store = {
+    get: () => ({ id }),
+    createResearch: () => {
+      calls.push('create');
+      return id;
+    },
+    setWebsite: () => calls.push('website'),
+  };
+  panel.jobs = {
+    running: new Map(),
+    services: { researchKey: () => key },
+    research: () => calls.push('research'),
+  };
+  const event = { sender: contents, senderFrame: frame };
+  for (const [run, value] of [
+    [panel.startResearch, { company: '合成企业' }],
+    [panel.research, { projectId: id, website: '' }],
+  ]) {
+    const result = await panel.handle(run)(event, value);
+    assert.equal(result.ok, false);
+    assert.equal(result.code, 'RESEARCH_CONFIG');
+    assert.match(result.error, /服务配置.*百炼 API Key/);
+  }
+  assert.deepEqual(calls, []);
+  key = 'synthetic-saved-key';
+  assert.equal((await panel.handle(panel.startResearch)(event, { company: '合成企业' })).ok, true);
+  assert.equal((await panel.handle(panel.research)(event, { projectId: id })).ok, true);
+  assert.deepEqual(calls, ['create', 'research', 'research']);
+});
+
 test('recording binding freezes at start, ignores selection changes and excludes task dictation', () => {
   const session = createDesktopSession();
   const panel = new PresalesPanel({ session, transport: { send: () => {} } });

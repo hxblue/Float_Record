@@ -65,6 +65,32 @@ async function checkOptionalWebsite(page, presales, projectId, waitFor) {
   assert.equal(await page.executeJavaScript(`document.getElementById('notice').hidden`), true);
 }
 
+async function checkMissingKey(page, presales, projectId, waitFor) {
+  await waitFor(
+    () => !presales.jobs.running.has(projectId),
+    'research complete before config check',
+  );
+  const before = presales.store.get(projectId);
+  const readKey = presales.jobs.services.researchKey;
+  presales.jobs.services.researchKey = () => '';
+  try {
+    await page.executeJavaScript(`document.getElementById('researchProject').click(); void 0`);
+    await page.executeJavaScript(`(async () => {
+      const deadline=Date.now()+3000;
+      while(!document.getElementById('serviceSettingsDialog').open){
+        if(Date.now()>deadline)throw Error('Missing key did not open service settings');
+        await new Promise(resolve=>setTimeout(resolve,20));
+      }
+      if(!document.getElementById('serviceSettingsStatus').textContent.includes('百炼 API Key'))throw Error('Missing key explanation not shown');
+      document.getElementById('closeServiceSettings').click();
+    })()`);
+    assert.deepEqual(presales.store.get(projectId), before);
+    assert.equal(presales.jobs.running.has(projectId), false);
+  } finally {
+    presales.jobs.services.researchKey = readKey;
+  }
+}
+
 async function check({ session, presales, waitFor }) {
   const floating = session.floating.webContents;
   assert.equal((await floating.executeJavaScript('window.floatDesktop.openProjects()')).ok, true);
@@ -88,6 +114,7 @@ async function check({ session, presales, waitFor }) {
   assert.equal(project.owner, '');
   assert.equal(project.documents.length, 0);
   assert.equal(presales.store.read().binding, null);
+  await checkMissingKey(page, presales, projectId, waitFor);
   await checkOptionalWebsite(page, presales, projectId, waitFor);
   const denied = await floating.executeJavaScript(
     'window.floatDesktop.startCompanyResearch({company:"不应创建"})',

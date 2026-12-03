@@ -56,7 +56,11 @@ class PresalesPanel {
       }
       return { ok: true, ...result };
     } catch (error) {
-      return { ok: false, code: 'PROJECT', error: error.message };
+      return {
+        ok: false,
+        code: error.code === 'RESEARCH_CONFIG' ? 'RESEARCH_CONFIG' : 'PROJECT',
+        error: error.message,
+      };
     }
   };
 
@@ -101,6 +105,7 @@ class PresalesPanel {
   };
 
   startResearch = (value) => {
+    this.requireResearchConfig();
     const id = this.store.createResearch(value);
     this.jobs.research(id);
     return { id };
@@ -108,11 +113,22 @@ class PresalesPanel {
 
   research = (value) => {
     this.available(value?.projectId);
+    this.requireResearchConfig();
     if (value.website !== undefined) {
       this.store.setWebsite(value.projectId, value.website);
     }
     this.jobs.research(value.projectId);
   };
+
+  requireResearchConfig() {
+    if (!this.jobs.services.researchKey()) {
+      const error = new Error(
+        '请在“服务配置”中填写并保存百炼 API Key，然后重新点击调研。原有档案和结果已保留。',
+      );
+      error.code = 'RESEARCH_CONFIG';
+      throw error;
+    }
+  }
 
   researchDraft = (value) => ({ content: researchMarkdown(this.store.get(value?.projectId)) });
 

@@ -1,8 +1,8 @@
 'use strict';
 
 window.ResearchView = class ResearchView {
-  constructor({ api, notice, refresh, selected, showProject, openDraft }) {
-    Object.assign(this, { api, notice, refresh, selected, showProject, openDraft });
+  constructor({ api, notice, refresh, selected, showProject, openDraft, openSettings }) {
+    Object.assign(this, { api, notice, refresh, selected, showProject, openDraft, openSettings });
     this.$ = (id) => document.getElementById(id);
     this.dates = new Intl.DateTimeFormat('zh-CN', {
       dateStyle: 'short',
@@ -15,6 +15,9 @@ window.ResearchView = class ResearchView {
     try {
       const result = await this.api[method](payload);
       if (!result.ok) {
+        if (result.code === 'RESEARCH_CONFIG') {
+          await this.openSettings?.(result.error);
+        }
         throw new Error(result.error);
       }
       this.notice();

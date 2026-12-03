@@ -36,7 +36,7 @@ window.ServiceSettingsView = class ServiceSettingsView {
     );
   }
 
-  open = async () => {
+  open = async (message) => {
     if (this.loading || this.pending) {
       return;
     }
@@ -47,6 +47,9 @@ window.ServiceSettingsView = class ServiceSettingsView {
         throw new Error(result.error);
       }
       this.render(result.settings);
+      if (typeof message === 'string' && message) {
+        this.message(message, true);
+      }
       if (!this.$('serviceSettingsDialog').open) {
         this.$('serviceSettingsDialog').showModal();
       }

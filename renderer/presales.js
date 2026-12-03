@@ -22,6 +22,7 @@ const researchView = new window.ResearchView({
   api,
   notice,
   refresh,
+  openSettings: (message) => serviceSettings.open(message),
   selected: () => selected,
   showProject: select,
   openDraft: (content) => {
