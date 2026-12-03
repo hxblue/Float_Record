@@ -36,6 +36,8 @@ Windows 桌面版可在右下角录音设置启用 **输入框口述**，用鼠�
 
 设置支持音源、结束后打开文件列表、录音存储目录、默认下载目录、输出格式。WebM/WAV 可选，另按本机编码支持加入 M4A/Ogg；当前机器已实测 WebM、WAV、M4A 输出。WAV 为 PCM16 转换，转换失败保留正确扩展名的原始录音。
 
+“录音设置 → 售前项目”打开同一应用的项目工作台。建立档案并关联后续录音后，普通会议录音保存成功即归档、分段转写并更新项目文档。支持原录音导入、停止与继续处理、文字补充、人工初稿和版本导出。语音转写使用百炼，文档整理复用现有任务稿服务配置；首次使用先按 [售前项目说明](docs/USER_GUIDE.md#售前项目与录音文档闭环) 配置服务。任务口述和输入框回填继续使用各自入口。该分支当前完成首阶段闭环，轻声台其他能力见 [整合范围](docs/VOICE_DESK_INTEGRATION.md)。
+
 桌面录音完成后自动写入配置的存储目录，默认 `app.getPath('userData')/recordings`；文件页支持多选/全选/反选、批量下载与删除、打开缓存和下载文件夹。同名下载加序号，删除缓存不影响已下载副本。列表为本次会话；磁盘缓存保留，重启后可从缓存文件夹找回，暂不重建历史列表。缓存失败时保留内存录音供下载，退出前务必导出。
 
 ## 开发验证
@@ -44,6 +46,7 @@ Windows 桌面版可在右下角录音设置启用 **输入框口述**，用鼠�
 npm run quality
 npm run desktop:smoke
 npm run desktop:audio-smoke
+npm run desktop:presales-smoke
 npm run desktop:instance-smoke
 npm run desktop:handoff-smoke
 ```

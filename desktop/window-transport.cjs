@@ -43,6 +43,7 @@ class WindowTransport {
         settings: 'HJ · 录音设置',
         tasks: 'Float Record · 任务面板',
         input: 'Float Record · 输入口述',
+        projects: 'Float Record · 售前项目',
       }[role],
       frame: false,
       thickFrame: false,

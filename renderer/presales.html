@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Float Record · 售前项目</title>
+    <link rel="stylesheet" href="presales.css" />
+    <script src="presales-view.js" defer></script>
+    <script src="presales.js" defer></script>
+  </head>
+  <body>
+    <header class="titlebar">
+      <img src="../Resources/Logo.flat.svg" alt="" />
+      <div>
+        <small>FLOAT RECORD / 轻声台</small>
+        <h1>售前项目</h1>
+      </div>
+      <button id="refresh" type="button">刷新</button>
+      <button id="close" type="button" aria-label="收起售前项目">×</button>
+    </header>
+    <p id="notice" role="status" hidden></p>
+    <div class="workspace">
+      <aside>
+        <div class="section-heading">
+          <h2>项目档案</h2>
+          <button id="newProject" type="button">新建</button>
+        </div>
+        <div id="projectList"></div>
+        <p class="hint" id="bindingStatus">后续录音未关联项目</p>
+        <details class="service-help">
+          <summary>处理服务</summary>
+          <p id="serviceStatus"></p>
+          <p>
+            语音识别使用百炼；文档整理沿用任务稿的服务配置。首次使用需配置 DASHSCOPE_API_KEY，以及
+            DEEPSEEK_API_KEY 或已有公司中转站。
+          </p>
+          <p>压缩录音转换需要 FFmpeg，可配置 FLOAT_RECORD_FFMPEG。配置方法见项目使用指南。</p>
+        </details>
+      </aside>
+      <main>
+        <form id="createForm" hidden>
+          <h2>建立售前档案</h2>
+          <div class="form-grid">
+            <label
+              >项目编号<input
+                name="number"
+                required
+                maxlength="60"
+                placeholder="例如 HJ-202612-001"
+            /></label>
+            <label>项目名称<input name="name" required maxlength="200" /></label>
+            <label>客户公司全称<input name="company" required maxlength="200" /></label>
+            <label>销售负责人<input name="owner" required maxlength="100" /></label>
+            <label>售前工程师<input name="engineer" maxlength="100" /></label>
+          </div>
+          <button class="primary" type="submit">建立档案</button>
+          <button id="cancelCreate" type="button">取消</button>
+        </form>
+        <p id="empty">新建项目后，可将悬浮窗录音关联到这里，持续补充沟通记录和项目文档。</p>
+        <article id="project" hidden>
+          <div class="project-heading">
+            <div>
+              <small id="projectNumber"></small>
+              <h2 id="projectName"></h2>
+              <p id="projectCompany"></p>
+            </div>
+            <span class="draft-tag">项目文档草稿</span>
+          </div>
+          <section class="binding">
+            <label
+              >资料类型<select id="kind">
+                <option value="unknown">类型待核对</option>
+                <option value="customer">客户沟通</option>
+                <option value="internal">内部讨论</option>
+              </select></label
+            >
+            <button id="bind" class="primary" type="button">关联后续录音</button>
+            <button id="unbind" type="button">解除关联</button>
+            <p class="hint">
+              关联后，后续会议录音保存成功时会自动发送到百炼转写，并将文字交给已配置的模型更新文档。当前录音的项目与类型不会随浏览项目改变。内部讨论和类型未知的内容需核对归属。
+            </p>
+          </section>
+          <section>
+            <div class="section-heading">
+              <h3>沟通录音</h3>
+              <div>
+                <button id="import" type="button">导入录音</button
+                ><button id="cancelJob" type="button">停止处理</button>
+              </div>
+            </div>
+            <div id="recordings"></div>
+          </section>
+          <section>
+            <div class="section-heading">
+              <h3>项目文档</h3>
+              <button id="updateDocument" class="primary" type="button">根据沟通记录更新</button>
+            </div>
+            <p class="hint">每次保存保留旧版本。人工稿作为后续整理的初稿；AI 文档始终需要核对。</p>
+            <div class="document-tools">
+              <label>版本<select id="version" aria-label="文档版本"></select></label
+              ><button id="editDocument" type="button">编辑 / 填写初稿</button
+              ><button id="exportDocument" type="button">导出此版本</button>
+            </div>
+            <p id="documentError" role="status"></p>
+            <form id="documentForm" hidden>
+              <label>标题<input id="documentTitle" required maxlength="200" /></label>
+              <label
+                >正文<textarea id="documentContent" required maxlength="50000" rows="14"></textarea>
+              </label>
+              <button class="primary" type="submit">保存新版本</button
+              ><button id="cancelEdit" type="button">取消</button>
+            </form>
+            <div id="documentView"></div>
+            <div id="evidence"></div>
+          </section>
+          <section>
+            <h3>沟通记录</h3>
+            <form id="noteForm">
+              <label
+                >补充原文<textarea
+                  id="noteText"
+                  rows="3"
+                  maxlength="12000"
+                  required
+                  placeholder="输入会议补充、客户原话或待确认信息"
+                ></textarea></label
+              ><button type="submit">保存补充</button>
+            </form>
+            <div id="notes"></div>
+          </section>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

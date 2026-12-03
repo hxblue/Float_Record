@@ -1,5 +1,21 @@
 # 嵌入开发说明 · 1.1.0
 
+## 售前项目内部契约
+
+同一 main 进程持有售前窗口、项目档案及后台作业，不启动第二个 Electron 应用。原窗口、采集、输入框回填、Codex 任务与 DSH outbox 契约保持兼容。售前窗口仅通过受信 preload 的具体方法访问主进程，不获得 Node、任意 channel 或文件路径能力。
+
+- `openProjects()` 只允许 float/settings 主 frame。其他项目操作只允许售前窗口的主 frame，并核对本地页面 URL。新增 channel 集中在 `shared/contracts.js`，注册集中在 `desktop/ipc-router.cjs`。
+- `projectLibrary()` 返回 `{ok,version,projects,binding,warning,busy,recording,configured}`，不包含服务密钥。读取不产生变更广播，避免刷新反馈循环。其他操作返回 `{ok:true,...}` 或 `{ok:false,code,error}`；取消文件选择返回 `canceled:true`。
+- `createProject` 建立唯一编号档案。`selectProject({projectId,kind})` 显式启用后续普通会议录音的项目处理，`null` 解除关联，kind 为 unknown/customer/internal；非 idle 拒绝修改。开始时冻结绑定，输入框/任务 dictation 不绑定售前。浏览工作台项目不更改实际录音关联。
+- `storeRecording` 成功保存、sync/close 后，以不可变绑定和原录音 ID 创建独立项目副本，再排队。结果可附加 `project:{status,projectId?,error?}`，不改变原有 `ok/handoff` 含义。项目归档或处理失败不能将已保存录音报告为保存失败。没有项目绑定时不上传音频。
+- `importProjectRecording` 通过宿主文件选择器取路径。页面仅传项目和类型，不能提交任意源路径。`openProjectRecording` 仅根据已归档 ID 打开派生的原录音路径。项目副本与会话缓存分别持有，删除缓存不影响项目副本。
+- `retryProjectRecording`、`cancelProjectJob` 按项目与录音 ID 操作。每个项目同一时间仅有一个处理者，后续录音先归档并排队。每个 await 后在提交结果前检查取消。以录音 ID 和起始时间去重已保存段落；失败、取消保留段落和旧文档，重启不自动重投。
+- `saveProjectDocument` 携带已显示的版本号，乐观并发校验失败不覆盖。`addProjectNote` 保存补充原文；`updateProjectDocument` 显式重新整理全部记录。生成只读全部原文和最近人工初稿，不把旧 AI 正文当作事实。引用按记录/句子索引解析为原话并校验，非法引用不发布新版本。`exportProjectDocument` 只导出指定已保存版本，经宿主保存对话框确定路径。
+
+处理状态由 `PROJECT_PHASES` 定义：queued → preparing → transcribing → updating → done；任一运行阶段可进入 failed/cancelled，手动继续从 queued 重入。持久化中的非终态在重启读取时标记 failed，保留原录音与已完成记录。原录音保存失败不产生售前作业，停止或云端失败不删除原录音。
+
+主进程独占 `userData/presales/presales.json` 写入，克隆数据后同目录临时文件替换，失败不更新内存快照；损坏输入阻止后续写入。录音归档用 UUID 目录、临时流写入、哈希和排他发布，不覆盖已有音频。退出停止接受新任务并取消当前工作；进程退出期间未完成任务由重启恢复为可继续。具体范围和验证分工见 [整合记录](VOICE_DESK_INTEGRATION.md)。
+
 ### Windows 输入口述
 
 2026-11-27 起，`inputEnding` 记录 direct / review 两种结束行为。受信设置页通过 `inputShortcut({ending})` 变更，旧配置沿用 direct。`InputTurn` 负责一轮口述，麦克风回到 idle 后可继续持有原话、预览版本与本轮原生目标。续说使之前的整理请求过期，主动填入、存稿及目标失效均用同一轮 ID。普通任务面板口述保留原先的选稿逻辑。

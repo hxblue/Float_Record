@@ -1,5 +1,16 @@
 # Float Record 测试记录
 
+## 2026-12-03 · 本地整合轻声台首阶段
+
+- `npm run quality` 通过：138 项测试通过（原有 127 项及新增 11 项），117 个 JS/CJS 文件语法检查通过，Prettier、零警告 ESLint 与工程门禁通过。已有任务面板 403 行评审提示保留，不增加豁免。
+- 新测试覆盖项目原录音副本、稳定 ID 去重、并发导入、重启继续、文档失败后跳过已转写段落、人工初稿保留、取消和迟到结果、队列停止、坏档案阻止覆盖、版本冲突、无效引用和售前主 frame 权限拒绝。读取项目不触发刷新反馈，密钥不出现在页面返回值中。
+- `npm run desktop:presales-smoke` 通过：真实 Electron 工作台创建和关联项目、合成麦克风录音、类型冻结、归档、转写、带依据文档及结果实际渲染、非项目页面越权拒绝。包含原窗口、WebM/WAV/M4A、缓存、批量文件操作和任务口述回归。该 smoke 的云端识别、文档模型及解码使用测试替身，不能据此宣称真实云端联调完成。
+- 真实本机 FFmpeg 另以临时合成 48 kHz WAV 编为 WebM，再通过项目导入管线转为 16 kHz 单声道 PCM16，验证时长及数据格式通过，不涉及网络或真实音源。
+- `npm run desktop:handoff-smoke`、`npm run desktop:instance-smoke`、`npm run desktop:input-smoke` 均通过。外部交接保留原录音/转换失败回退行为；输入框长按、短按、光标回填、切窗保护、原生语音框审阅与续说通过，单实例仍仅有一个应用宿主。
+- 已检查实际工作台截图；截图输出到忽略的 `desktop/.diagnostics/presales-smoke.png`。14 份 Markdown 的 57 个本地链接可解析。仅以布尔值核实本机识别和整理服务配置均已存在，没有输出密钥或发送真实音频。
+- 新增服务核心及工作台不依赖第二套 Electron/Vue 启动入口，不新增 npm 依赖，不复制安装 EXE/DLL、模型、构建产物或原轻声台用户数据。原 PRD 人工验收标记未改；所有工作保留在本地 `codex/integrate-voice-desk`，尚未推送或合并主干。
+- 等待用户使用真实项目验证识别/文档效果，以及真实设备、长录音压力和 DSH/Voice 联调。SenseVoice 本地识别、实时提示、旧档案迁移及结构化售前需求等后续范围见 [整合记录](docs/VOICE_DESK_INTEGRATION.md)。Chromium 原有 ScriptProcessorNode 弃用提示仍存在。
+
 ## 2026-12-03 · 拆为独立仓库
 
 - 从上游提交 `b9082ced5f9a09c52062db53b5c87b2b8a692798` 提取 `Float_Record/`，保留两条相关提交。提取根树与原子目录树同为 `8660dc673d5992472b8bd32c28e937cd1672519c`；历史中不包含 Hub、Console、DSH 插件、轻声台或运行依赖目录。

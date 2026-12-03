@@ -11,7 +11,25 @@ function registerIPC({
   tasks,
   dictation,
   input,
+  presales,
 }) {
+  ipcMain.handle(CHANNELS.openProjects, presales.open);
+  for (const [channel, run] of [
+    ['hideProjects', presales.hide],
+    ['openProjectRecording', presales.openRecording],
+    ['projectLibrary', presales.library],
+    ['createProject', presales.create],
+    ['selectProject', presales.select],
+    ['retryProjectRecording', presales.retry],
+    ['cancelProjectJob', presales.cancel],
+    ['saveProjectDocument', presales.save],
+    ['addProjectNote', presales.note],
+    ['updateProjectDocument', presales.update],
+    ['importProjectRecording', presales.importRecording],
+    ['exportProjectDocument', presales.exportDocument],
+  ]) {
+    ipcMain.handle(CHANNELS[channel], presales.handle(run));
+  }
   ipcMain.handle(CHANNELS.inputShortcut, (event, mode) =>
     input.transport.trusted(event, 'settings')
       ? typeof mode === 'object' && mode !== null

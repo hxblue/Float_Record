@@ -4,7 +4,8 @@ const { CHANNELS } = require('../shared/contracts.js');
 const { completeRecording } = require('./handoff.cjs');
 
 class RecordingHandlers {
-  constructor({ fileClient, send, session, store, trusted }) {
+  constructor({ fileClient, presales, send, session, store, trusted }) {
+    this.presales = presales;
     this.fileClient = fileClient;
     this.send = send;
     this.session = session;
@@ -50,6 +51,7 @@ class RecordingHandlers {
       return { ok: false, error: '当前状态不可写入录音' };
     }
     try {
+      const binding = this.presales?.captureBinding;
       const result = await completeRecording({
         store: this.store,
         recording: value || {},
@@ -59,6 +61,13 @@ class RecordingHandlers {
         outboxPath: this.session.snapshot.outboxPath,
         requestedFormat: this.session.snapshot.outputFormat,
       });
+      if (this.presales && binding) {
+        result.project = await this.presales.jobs.accept(
+          this.store.entries.get(result.id),
+          binding,
+          result.id,
+        );
+      }
       if (result.handoff.status === 'failed') {
         console.error(`HANDOFF_PUBLISH_FAILED recordingId=${result.id}: ${result.handoff.error}`);
       } else if (result.handoff.status === 'published') {

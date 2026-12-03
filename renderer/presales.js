@@ -1,0 +1,238 @@
+'use strict';
+
+const api = window.floatDesktop;
+const view = window.PresalesView;
+const $ = (id) => document.getElementById(id);
+let state = { projects: [], busy: [], binding: null };
+let selected = null;
+let creating = false;
+let editingVersion = null;
+let version = 'latest';
+let refreshPending = false;
+let refreshAgain = false;
+
+const project = () => state.projects.find((item) => item.id === selected);
+const draft = () =>
+  version === 'latest'
+    ? project()?.documents.at(-1)
+    : project()?.documents.find((item) => item.version === Number(version));
+
+function notice(message = '') {
+  $('notice').textContent = message;
+  $('notice').hidden = !message;
+}
+
+async function action(method, value) {
+  try {
+    const result = await api[method](value);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    notice();
+    return result;
+  } catch (error) {
+    notice(error.message || '操作未完成，请重试。');
+    return null;
+  }
+}
+
+async function refresh() {
+  if (refreshPending) {
+    refreshAgain = true;
+    return;
+  }
+  refreshPending = true;
+  try {
+    const result = await api.projectLibrary();
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    state = result;
+    if (!selected) {
+      selected = state.binding?.projectId || state.projects[0]?.id;
+      $('kind').value = state.binding?.kind || 'unknown';
+    }
+    render();
+  } catch (error) {
+    notice(error.message || '无法读取项目，请刷新重试。');
+  } finally {
+    refreshPending = false;
+    if (refreshAgain) {
+      refreshAgain = false;
+      refresh();
+    }
+  }
+}
+
+function select(id) {
+  if (editingVersion !== null && !window.confirm('文档修改尚未保存，是否放弃修改并切换项目？')) {
+    return;
+  }
+  selected = id;
+  creating = false;
+  editingVersion = null;
+  version = 'latest';
+  $('kind').value = state.binding?.projectId === id ? state.binding.kind : 'unknown';
+  render();
+}
+
+function renderList() {
+  $('projectList').replaceChildren();
+  for (const item of state.projects) {
+    const row = view.element('button', undefined, 'project-row');
+    row.setAttribute('aria-pressed', String(item.id === selected));
+    row.append(view.element('small', item.number), view.element('strong', item.name));
+    row.addEventListener('click', () => select(item.id));
+    $('projectList').append(row);
+  }
+  const active = state.projects.find((item) => item.id === state.binding?.projectId);
+  $('bindingStatus').textContent = active ? `后续录音关联：${active.name}` : '后续录音未关联项目';
+  $('serviceStatus').textContent = state.configured
+    ? '处理服务已配置。'
+    : '处理服务未配置完整；录音仍会保留，可配置后继续处理。';
+  $('createForm').hidden = !creating;
+  $('project').hidden = creating || !project();
+  $('empty').hidden = creating || !!project();
+}
+
+function render() {
+  renderList();
+  if (state.warning) {
+    notice(state.warning);
+  }
+  const current = project();
+  if (!current || creating) {
+    return;
+  }
+  const busy = state.busy.includes(selected);
+  $('projectNumber').textContent = current.number;
+  $('projectName').textContent = current.name;
+  $('projectCompany').textContent =
+    `${current.company} · 销售 ${current.owner} · 售前 ${current.engineer || '未填写'}`;
+  $('bind').disabled = $('unbind').disabled = state.recording || !!state.warning;
+  $('bind').textContent = state.binding?.projectId === selected ? '更新关联与类型' : '关联后续录音';
+  for (const id of ['updateDocument', 'editDocument']) {
+    $(id).disabled = busy || !!state.warning;
+  }
+  $('cancelJob').disabled = !busy;
+  $('documentError').textContent = current.documentError;
+  $('documentForm').hidden = editingVersion === null;
+  $('documentView').hidden = $('evidence').hidden = editingVersion !== null;
+  view.recordings(current, $('recordings'), busy, {
+    retry: (recordingId) =>
+      action('retryProjectRecording', { projectId: selected, recordingId }).then(refresh),
+    open: (recordingId) => action('openProjectRecording', { projectId: selected, recordingId }),
+  });
+  view.notes(current, $('notes'));
+  renderVersions(current);
+}
+
+function renderVersions(current) {
+  $('version').replaceChildren(new Option('当前版本', 'latest'));
+  for (const item of [...current.documents].reverse()) {
+    $('version').append(
+      new Option(
+        `V${item.version} · ${item.origin === 'manual' ? '人工编辑' : 'AI 整理'}`,
+        String(item.version),
+      ),
+    );
+  }
+  $('version').value = version;
+  $('version').disabled = editingVersion !== null;
+  $('exportDocument').disabled = !draft();
+  view.documentVersion(draft(), $('documentView'), $('evidence'));
+}
+
+function edit() {
+  const latest = project().documents.at(-1);
+  editingVersion = latest?.version || 0;
+  $('documentTitle').value = latest?.title || project().name + ' 项目文档';
+  $('documentContent').value = latest?.content || '';
+  render();
+}
+
+function installForms() {
+  $('createForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const result = await action('createProject', Object.fromEntries(new FormData(event.target)));
+    if (result) {
+      selected = result.id;
+      editingVersion = null;
+      version = 'latest';
+      creating = false;
+      event.target.reset();
+      await refresh();
+    }
+  });
+  $('noteForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (
+      await action('addProjectNote', {
+        projectId: selected,
+        kind: $('kind').value,
+        text: $('noteText').value,
+      })
+    ) {
+      $('noteText').value = '';
+      await refresh();
+    }
+  });
+  $('documentForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (
+      await action('saveProjectDocument', {
+        projectId: selected,
+        version: editingVersion,
+        title: $('documentTitle').value,
+        content: $('documentContent').value,
+      })
+    ) {
+      editingVersion = null;
+      version = 'latest';
+      await refresh();
+    }
+  });
+}
+
+function install() {
+  $('close').addEventListener('click', () => api.hideProjects());
+  $('refresh').addEventListener('click', refresh);
+  $('newProject').addEventListener('click', () => {
+    creating = true;
+    render();
+  });
+  $('cancelCreate').addEventListener('click', () => {
+    creating = false;
+    render();
+  });
+  $('bind').addEventListener('click', () =>
+    action('selectProject', { projectId: selected, kind: $('kind').value }).then(refresh),
+  );
+  $('unbind').addEventListener('click', () => action('selectProject', null).then(refresh));
+  $('import').addEventListener('click', () =>
+    action('importProjectRecording', { projectId: selected, kind: $('kind').value }).then(refresh),
+  );
+  $('cancelJob').addEventListener('click', () =>
+    action('cancelProjectJob', { projectId: selected }).then(refresh),
+  );
+  $('updateDocument').addEventListener('click', () =>
+    action('updateProjectDocument', { projectId: selected }).then(refresh),
+  );
+  $('exportDocument').addEventListener('click', () =>
+    action('exportProjectDocument', { projectId: selected, version: draft()?.version }),
+  );
+  $('editDocument').addEventListener('click', edit);
+  $('cancelEdit').addEventListener('click', () => {
+    editingVersion = null;
+    render();
+  });
+  $('version').addEventListener('change', () => {
+    version = $('version').value;
+    render();
+  });
+  installForms();
+  const unsubscribe = api.onProjectsChanged(refresh);
+  window.addEventListener('beforeunload', unsubscribe, { once: true });
+  refresh();
+}
+install();

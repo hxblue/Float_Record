@@ -180,4 +180,4 @@ class TaskActions {
     }
   }
 }
-module.exports = { TaskActions };
+module.exports = { TaskActions, organizerConfig, readWindowsOrganizerEnvironment };

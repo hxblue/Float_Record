@@ -7,6 +7,7 @@ class WindowHandlers {
     broadcast,
     input,
     tasks,
+    presales,
     mouseTick,
     openSettings,
     phases,
@@ -21,6 +22,7 @@ class WindowHandlers {
   }) {
     this.broadcast = broadcast;
     this.tasks = tasks;
+    this.presales = presales;
     this.input = input;
     this.mouseTick = mouseTick;
     this.openSettings = openSettings;
@@ -61,6 +63,7 @@ class WindowHandlers {
     const previousPhase = this.session.snapshot.phase;
     if (previousPhase === 'idle' && value.phase === 'starting') {
       this.session.snapshot.purpose = value.purpose === 'dictation' ? 'dictation' : 'recording';
+      this.presales?.capture(this.session.snapshot.purpose);
       this.session.snapshot.dictationId = value.dictationId;
       this.session.snapshot.inputAttached = Boolean(this.input?.owns(value.dictationId));
       if (value.purpose === 'dictation' && !this.session.snapshot.inputAttached) {
@@ -68,6 +71,9 @@ class WindowHandlers {
       }
     }
     if (value.phase === 'idle') {
+      if (this.presales) {
+        this.presales.captureBinding = null;
+      }
       if (this.session.snapshot.purpose === 'dictation') {
         this.tasks.endSpeech();
       }
@@ -107,6 +113,7 @@ class WindowHandlers {
       this.send(this.session.settings, CHANNELS.command, { kind: 'reset-player' });
     }
     if (previousPhase !== this.session.snapshot.phase) {
+      this.presales?.notify();
       this.input?.state(value.phase, value.dictationId);
       this.resizeFloating(this.session.snapshot.phase);
     }

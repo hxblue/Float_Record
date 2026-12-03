@@ -45,6 +45,11 @@ window.FloatRecord.CompletionController = class CompletionController {
         conversionError,
       });
       record.cached = result.ok;
+      if (result.ok && result.project?.status === 'failed') {
+        warning += result.project.error;
+      } else if (result.ok && result.project?.status === 'queued') {
+        warning += '录音已归档到售前项目，转写进度请在售前项目中查看。';
+      }
       if (!result.ok) {
         warning += '缓存写入失败，请下载保存。';
       } else if (result.handoff?.status === 'failed') {

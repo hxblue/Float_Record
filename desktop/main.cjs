@@ -20,6 +20,7 @@ const { WindowHandlers } = require('./ipc-window.cjs');
 const { MediaPermissions } = require('./media-permissions.cjs');
 const { PointerController } = require('./pointer-controller.cjs');
 const { Preferences } = require('./preferences.cjs');
+const { PresalesPanel } = require('./presales-panel.cjs');
 const { createDesktopSession } = require('./session-state.cjs');
 const { SettingsWindow } = require('./settings-window.cjs');
 const { TaskPanel } = require('./task-panel.cjs');
@@ -60,6 +61,15 @@ const fileClient = (event) =>
 
 const windowTransport = new WindowTransport({ entry, entryURL, finishSmoke, session, smokeTest });
 const tasks = new TaskPanel({ session, transport: windowTransport, smokeTest });
+const presales = new PresalesPanel({
+  session,
+  transport: windowTransport,
+  smokeTest,
+  services:
+    smokeTest && process.argv.includes('--presales-smoke')
+      ? require('../tests/smoke/presales.cjs').services()
+      : undefined,
+});
 const probe = smokeTest ? require('../tests/smoke/dictation.cjs').createProbe(liveDictation) : null;
 const preferences = new Preferences({ formats, session, smokeTest, sources });
 const popover = new InputPopover(session, windowTransport);
@@ -100,6 +110,7 @@ const settingsWindow = new SettingsWindow({
 });
 
 const windowHandlers = new WindowHandlers({
+  presales,
   input,
   tasks,
   broadcast: (...args) => windowTransport.broadcast(...args),
@@ -129,6 +140,7 @@ const preferenceHandlers = new PreferenceHandlers({
 });
 
 const recordingHandlers = new RecordingHandlers({
+  presales,
   fileClient,
   send: (...args) => windowTransport.send(...args),
   session,
@@ -174,6 +186,7 @@ if (ownsInstance) {
   app.whenReady().then(async () => {
     try {
       await preferences.initialize();
+      presales.initialize();
       registerIPC({
         windowHandlers,
         preferenceHandlers,
@@ -181,6 +194,7 @@ if (ownsInstance) {
         tasks,
         dictation,
         input,
+        presales,
       });
       screen.on('display-removed', fitWindows);
       screen.on('display-metrics-changed', fitWindows);
@@ -210,29 +224,17 @@ if (ownsInstance) {
       session.floating.once('closed', dictation.reset);
       session.floating.webContents.on('render-process-gone', dictation.reset);
       if (smokeTest) {
-        if (audioSmoke && process.argv.includes('--input-smoke')) {
-          await require('../tests/smoke/input.cjs').check({
-            input,
-            session,
-            tasks,
-            probe,
-            liveDictation,
-            captureCheck: smoke.captureCheck,
-            waitFor: smoke.waitFor,
-          });
-          finishSmoke(0);
-          return;
-        }
-        await smoke.runSmoke();
-        if (audioSmoke) {
-          await require('../tests/smoke/dictation.cjs').check({
-            session,
-            probe,
-            store: () => tasks.store(),
-            waitFor: smoke.waitFor,
-            captureCheck: smoke.captureCheck,
-          });
-        }
+        await require('../tests/smoke/run.cjs').run({
+          input,
+          session,
+          tasks,
+          probe,
+          liveDictation,
+          smoke,
+          audioSmoke,
+          presales,
+          store,
+        });
         finishSmoke(0);
       }
     } catch (error) {
@@ -276,6 +278,16 @@ function fitWindows() {
       ),
     );
   }
+  if (session.projects && !session.projects.isDestroyed()) {
+    const bounds = session.projects.getBounds();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    session.projects.setBounds(
+      geometry.constrain(
+        { ...bounds, width: Math.min(1000, area.width), height: Math.min(760, area.height) },
+        area,
+      ),
+    );
+  }
 }
 app.on('before-quit', (event) => {
   if (!smokeTest && session.snapshot.phase !== 'idle') {
@@ -285,7 +297,10 @@ app.on('before-quit', (event) => {
     session.quitting = true;
   }
 });
-app.on('will-quit', () => input.close());
+app.on('will-quit', () => {
+  input.close();
+  presales.jobs?.close();
+});
 app.on('window-all-closed', () => app.quit());
 app.on('second-instance', () => {
   if (session.floating && !session.floating.isDestroyed()) {
