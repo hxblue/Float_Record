@@ -36,9 +36,11 @@ window.FloatRecord.StatusView = class StatusView {
     window.FloatContracts.transition(this.state, phase);
     if (phase === 'idle') {
       this.state.purpose = 'recording';
+      this.state.inputId = null;
     }
     const task = this.state.purpose === 'dictation';
     this.$('floatModule').dataset.purpose = this.state.purpose;
+    this.$('recordingPanel').hidden = Boolean(this.state.inputId);
     if (phase !== 'idle') {
       this.closeSettings(false);
     }
@@ -46,7 +48,10 @@ window.FloatRecord.StatusView = class StatusView {
     this.updateRingControls();
     this.updateFrameExtensions();
     const expanded = task || ['recording', 'paused', 'stopping'].includes(phase);
-    this.$('recordingPanel').setAttribute('aria-hidden', String(!expanded));
+    this.$('recordingPanel').setAttribute(
+      'aria-hidden',
+      String(!expanded || Boolean(this.state.inputId)),
+    );
     const text = {
       idle: '准备录音',
       starting: '等待录音授权',
@@ -57,9 +62,9 @@ window.FloatRecord.StatusView = class StatusView {
     this.$('recordingLabel').textContent = task
       ? {
           starting: '连接转写',
-          recording: '实时口述',
+          recording: this.state.inputId ? '输入框口述' : '实时口述',
           paused: '口述已暂停',
-          stopping: '保存口述稿',
+          stopping: this.state.inputId ? '正在整理' : '保存口述稿',
         }[phase]
       : text;
     this.$('recordingPanel').setAttribute('aria-label', task ? '任务口述实时字幕' : '录音状态');

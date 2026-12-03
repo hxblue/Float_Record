@@ -17,6 +17,9 @@ function createDesktopSession() {
     frame: { upper: false, lower: false },
     snapshot: {
       phase: 'idle',
+      inputMode: 'off',
+      inputEnding: 'direct',
+      inputError: '',
       source: 'mic',
       autoOpen: true,
       outputFormat: 'webm',

@@ -11,6 +11,9 @@ const { TaskDrafts, UUID, validDraft } = require('./task-drafts.cjs');
 const { TaskActions } = require('./task-actions.cjs');
 const { findThreads, loadThreadIndex, workspaceKey } = require('./task-threads.cjs');
 
+const { workspaceProjects } = require('./workspace-projects.cjs');
+const { reviewTask } = require('./task-review.cjs');
+
 const ENTRY = path.join(__dirname, '..', 'renderer', 'task-panel.html');
 
 class TaskPanel {
@@ -88,15 +91,12 @@ class TaskPanel {
       }
     };
     checkSpeech();
-    const { response } = await dialog.showMessageBox(this.session.tasks, {
-      type: 'question',
-      message: '从任务面板删除这份草稿？',
-      detail: title + '\n原始录音和已发布任务的回复会保留。',
-      buttons: ['取消', '删除草稿'],
-      cancelId: 0,
-      defaultId: 0,
-    });
-    if (response !== 1) {
+    const confirmed = await reviewTask(
+      this.session.tasks,
+      { kind: 'delete', title },
+      this.smokeTest,
+    );
+    if (!confirmed) {
       return { canceled: true };
     }
     checkSpeech();
@@ -109,28 +109,21 @@ class TaskPanel {
 
   publishTask = (value) =>
     this.actions.publish(value, async (draft) => {
-      const result = await dialog.showMessageBox(this.session.tasks, {
-        type: 'question',
-        buttons: ['返回编辑', '确认发布'],
-        defaultId: 0,
-        cancelId: 0,
-        message: '发布这份任务？',
-        detail: [
-          draft.target.kind === 'existing'
-            ? '若目标会话已打开，本次任务将排入原会话，沿用它的权限，可能修改代码。空闲会话以只读模式续接。'
-            : '在所选工作区新建只读会话。',
-          draft.cwd,
-          draft.target.title || '新建会话',
-          draft.target.id || '',
-          draft.body.slice(0, 2500),
-        ]
-          .filter(Boolean)
-          .join('\n'),
-      });
-      if (result.response === 1 && this.speech?.id === draft.id) {
+      const confirmed = await reviewTask(
+        this.session.tasks,
+        {
+          kind: 'publish',
+          title: draft.title || '',
+          body: draft.body,
+          cwd: draft.cwd,
+          target: draft.target,
+        },
+        this.smokeTest,
+      );
+      if (confirmed && this.speech?.id === draft.id) {
         throw new Error('请结束当前草稿的口述后再发布');
       }
-      return result.response === 1;
+      return confirmed;
     });
 
   store() {
@@ -176,10 +169,20 @@ class TaskPanel {
     return { ...library, last: this.actions.latest() || library.last, speech: this.speech };
   };
 
-  directory = async () => {
+  directory = async (value) => {
+    if (value?.list === true) {
+      const items = await workspaceProjects();
+      items.forEach((item) => this.remember(item));
+      return { items };
+    }
     const result = await dialog.showOpenDialog(this.session.tasks, {
       properties: ['openDirectory'],
       title: '选择 Codex 工作区',
+      buttonLabel: '使用此工作区',
+      defaultPath:
+        typeof value?.cwd === 'string' && this.workspaces.has(workspaceKey(value.cwd))
+          ? value.cwd
+          : app.getPath('documents'),
     });
     const cwd = result.canceled ? '' : result.filePaths[0];
     if (cwd) {

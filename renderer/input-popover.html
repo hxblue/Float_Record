@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none';"
+    />
+    <title>Float Record · 输入口述</title>
+    <link rel="stylesheet" href="input-popover.css" />
+  </head>
+  <body>
+    <header><strong id="stage" role="status">准备口述</strong><span id="target"></span></header>
+    <p id="body">连接实时转写…</p>
+    <div id="hint" role="status"></div>
+    <footer>
+      <button data-action="pause" hidden>暂停</button
+      ><button data-action="resume" hidden>续说</button>
+      <button data-action="organize" hidden>整理</button
+      ><button data-action="save" hidden>存草稿</button>
+      <button data-action="insert" hidden>填入</button>
+    </footer>
+    <script src="input-popover.js"></script>
+  </body>
+</html>

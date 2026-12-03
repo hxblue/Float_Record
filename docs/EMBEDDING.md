@@ -1,5 +1,15 @@
 # 嵌入开发说明 · 1.1.0
 
+### Windows 输入口述
+
+2026-11-27 起，`inputEnding` 记录 direct / review 两种结束行为。受信设置页通过 `inputShortcut({ending})` 变更，旧配置沿用 direct。`InputTurn` 负责一轮口述，麦克风回到 idle 后可继续持有原话、预览版本与本轮原生目标。续说使之前的整理请求过期，主动填入、存稿及目标失效均用同一轮 ID。普通任务面板口述保留原先的选稿逻辑。
+
+`InputPopover` 使用独立、无激活的 BrowserWindow；语音框只通过受信主框架的 `inputAction` 操作当前 ID。Windows 在此类窗口中可能吞掉首次按下事件，窗口将本次原生点击位置和页面的释放位置配对后执行按钮动作。UI Automation 提供物理像素坐标，再换算为显示器 DIP。输入助手在口述及审阅期间核对前台窗口、标题、焦点控件，审阅填入时还核对可取得的原始字段值和选区；无法确认时保存草稿。宿主复用控件且上下文无法区分的情况仍待实机验证。
+
+`inputShortcut(mode)` 仅接受受信 settings 页面，持久配置 `inputMode` 为 off、x1、x2 或 keyboard，旧配置默认为 off。按需用系统 .NET Framework 4.x 编译输入助手，缓存按源码内容区分。关闭绑定或退出时释放监听。侧键监听只处理所选 XBUTTON，其他键交给 Windows。键盘模式注册 Ctrl+Alt+F9，并处理注册失败。
+
+输入助手从首次按下生成 capture ID，绑定前台窗口和 UI Automation 焦点。主进程将同一 ID 交给现有 float 麦克风和百炼转写路径，连接建立期间缓存起始 PCM。任务面板草稿绑定仍由其独立入口控制。完成时以输入编辑提示调用现有 DeepSeek API，重新核对目标后提交 Unicode 字符，控制字符转为空格。前台窗口切换会永久标记本轮目标失效并触发收尾，保存独立任务草稿。该分支不归档录音，也不产生 Codex 发布或 outbox 事件。内部验收入口为 `npm run desktop:input-smoke`。
+
 本文描述现有内部集成边界，没有新增对外 SDK、HTTP API 或公共 statusGet。DSH 外部接入使用独立启动入口和可选本地 outbox，正式约定单独见 [DSH_HANDOFF.md](DSH_HANDOFF.md)；无需将 Electron main 嵌入 DSH。内部 preload 方法不能当作稳定公共接口。
 
 ## 架构与资源归属
@@ -140,6 +150,8 @@ npm run quality 统一运行语法树纪律检查、Prettier、零警告 ESLint�
 主进程持有唯一任务窗口，使用宿主窗口工厂和独立的本地 task-panel.html。左侧环触发 openTasks(drafts 或 activity)。仅任务页主 frame 可读写草稿、选工作目录或查询会话。查询只调用本机 Codex App Server 的 initialize、thread/list 或 thread/read，不启动执行轮次。
 
 taskLibrary 返回草稿与可用的原型最近回执。saveTask 以草稿 UUID 保存正文、工作区、目标类型和已核对的会话摘要，重复保存替换同一份。主进程是 task-drafts.json 的唯一写者，按 schema 版本读取并原子替换。原型用户资料目录中的 drafts.json 只读，第一次在任务面板保存后由宿主保管该稿的独立版本。taskWorkspace 打开系统文件夹选择器；取消保留原选择。taskThreads 使用工作区、查询词和分页游标返回候选或目录不符提示。各调用返回 {ok, ...} 或 {ok:false, code, error}。选择新会话仅记录下次投递意图。
+
+taskWorkspace({list:true}) 从本机 Codex 桌面项目配置读取名称和根目录。列表在任务窗口预载并缓存，刷新时重读，手动浏览继续使用系统选择器。schema 1 草稿可选 title 用于显示，留空时使用正文首行。发布、删除由主进程创建独立模态确认窗，确认窗只可读取本次摘要和答复，关闭按取消处理。
 
 deleteTask({id, title}) 由主进程确认删除，取消时返回 canceled。确认后原子移除本地草稿，并在 schema 1 的可选 deletedDraftIds 中记录 UUID。读取旧稿和保存迟到的编辑时均检查该记录。正在口述的草稿须先结束口述。删除保留录音和最近执行回执。
 

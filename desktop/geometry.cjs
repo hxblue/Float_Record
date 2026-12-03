@@ -42,7 +42,10 @@ function interactiveAt(point) {
   return false;
 }
 
-function windowSize(phase, purpose) {
+function windowSize(phase, purpose, inputAttached = false) {
+  if (inputAttached) {
+    return SIZE.idle;
+  }
   if (purpose === 'dictation' && phase !== 'idle') {
     return { width: SIZE.idle.width + 268, height: SIZE.idle.height };
   }

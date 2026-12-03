@@ -18,7 +18,11 @@ class PointerController {
         {
           x,
           y,
-          ...geometry.windowSize(this.session.snapshot.phase, this.session.snapshot.purpose),
+          ...geometry.windowSize(
+            this.session.snapshot.phase,
+            this.session.snapshot.purpose,
+            this.session.snapshot.inputAttached,
+          ),
         },
         screen.getAllDisplays().map((display) => display.bounds),
       ),

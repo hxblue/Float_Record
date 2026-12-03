@@ -1,0 +1,72 @@
+#workspaceChoice {
+  position: relative;
+  max-width: 190px;
+  flex: 1;
+  min-width: 75px;
+}
+#workspace {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#workspaceName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#workspaces {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 4;
+  width: min(360px, calc(100vw - 38px));
+  padding: 10px;
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid #a7b9bb;
+  border-radius: 8px;
+  box-shadow: 0 5px 18px #24383d28;
+}
+.workspace-search,
+#renameForm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.workspace-search input,
+#renameForm input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+}
+#browseWorkspace {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background: #eef5f3;
+  color: #255e68;
+  text-align: left;
+  border: 0;
+}
+#workspaceRows .record {
+  white-space: normal;
+}
+#workspaceRows small {
+  overflow-wrap: anywhere;
+}
+#workspaceStatus {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 5px 0;
+}
+#renameDraft {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.body-head #binding {
+  margin-left: auto;
+}

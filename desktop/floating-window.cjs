@@ -30,7 +30,7 @@ class FloatingWindow {
       return;
     }
     const purpose = this.session.snapshot.purpose;
-    const size = geometry.windowSize(phase, purpose);
+    const size = geometry.windowSize(phase, purpose, this.session.snapshot.inputAttached);
     const offset =
       purpose === 'dictation' && phase !== 'idle' ? size.width - geometry.SIZE.idle.width : 0;
     const resize = () => {
@@ -122,6 +122,10 @@ class FloatingWindow {
       ...this.session.floating.getBounds(),
       ...geometry.windowSize(this.session.snapshot.phase),
     });
+    // A non-topmost Windows taskbar can demote Electron's default floating level.
+    if (!this.session.floating.isAlwaysOnTop()) {
+      this.session.floating.setAlwaysOnTop(true, 'pop-up-menu');
+    }
     this.scheduleMouseTick();
     if (!this.smokeTest) {
       this.session.floating.showInactive();

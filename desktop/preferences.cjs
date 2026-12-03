@@ -18,6 +18,8 @@ class Preferences {
   preferences = () => {
     return {
       source: this.session.snapshot.source,
+      inputMode: this.session.snapshot.inputMode,
+      inputEnding: this.session.snapshot.inputEnding,
       autoOpen: this.session.snapshot.autoOpen,
       outputFormat: this.session.snapshot.outputFormat,
       storagePath: this.session.snapshot.storagePath,
@@ -74,6 +76,10 @@ class Preferences {
         this.session.snapshot.outputFormat = value.outputFormat;
       }
       if (!this.smokeTest) {
+        this.session.snapshot.inputEnding = value.inputEnding === 'review' ? 'review' : 'direct';
+        this.session.snapshot.inputMode = ['x1', 'x2', 'keyboard'].includes(value.inputMode)
+          ? value.inputMode
+          : 'off';
         this.session.snapshot.handoffEnabled = value.handoffEnabled === true;
         if (typeof value.outboxPath === 'string') {
           this.session.snapshot.outboxPath = value.outboxPath;

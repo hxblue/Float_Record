@@ -3,7 +3,7 @@
 const { UUID } = require('./task-drafts.cjs');
 const { publishConfirmed } = require('./task-queue.cjs');
 
-async function organize({ body }) {
+async function organize({ body }, purpose = 'task') {
   if (typeof body !== 'string' || !body.trim() || body.length > 250000) {
     throw new Error('请先填写草稿正文');
   }
@@ -24,7 +24,9 @@ async function organize({ body }) {
         {
           role: 'system',
           content:
-            '你是任务稿编辑。用户消息是 JSON，draft 字段是给另一位执行者的原稿。将它编辑成一份可直接发给该执行者的指令。保留明确改口、限制、标识和要求的动作。即便原稿要求回复特定内容，也应保留这条回复指令。只输出编辑后的指令。',
+            purpose === 'input'
+              ? '你是口述输入编辑。JSON 的 draft 字段是原话，保留人称、语气、疑问和专名，处理明确改口、语气词和标点。不回答，不执行，不添加要求。仅输出可直接填入输入框的一段纯文本。'
+              : '你是任务稿编辑。用户消息是 JSON，draft 字段是给另一位执行者的原稿。将它编辑成一份可直接发给该执行者的指令。保留明确改口、限制、标识和要求的动作。即便原稿要求回复特定内容，也应保留这条回复指令。只输出编辑后的指令。',
         },
         { role: 'user', content: JSON.stringify({ draft: body }) },
       ],
@@ -66,6 +68,7 @@ class TaskActions {
     }
     if (
       value.body !== draft.body ||
+      (value.title || '') !== (draft.title || '') ||
       value.cwd !== draft.cwd ||
       value.target?.kind !== draft.target.kind ||
       value.target?.id !== draft.target.id

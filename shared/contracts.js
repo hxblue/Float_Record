@@ -13,6 +13,8 @@ const FloatContracts = (() => {
   const FORMATS = Object.freeze(['webm', 'wav', 'ogg', 'm4a']);
   const SOURCE_LABELS = Object.freeze({ mic: '外部音源', system: '内部音源', all: '全部音源' });
   const CHANNELS = Object.freeze({
+    inputShortcut: 'float:input-shortcut',
+    inputAction: 'float:input-action',
     startDictation: 'float:start-dictation',
     dictationAudio: 'float:dictation-audio',
     endDictation: 'float:end-dictation',

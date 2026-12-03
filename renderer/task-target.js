@@ -7,15 +7,7 @@ window.TaskTarget = class TaskTarget {
     this.cursor = null;
     this.paths = new Set();
     this.indices = new Map();
-    ui('workspace').onchange = () => {
-      const value = ui('workspace').value;
-      if (value === '@browse') {
-        this.workspaces();
-        this.folder();
-      } else if (value) {
-        this.chooseWorkspace(value);
-      }
-    };
+    this.workspacePicker = new window.TaskWorkspaces(this);
     ui('existing').onclick = () => {
       const open = ui('finder').hidden;
       this.searchMode(open);
@@ -53,45 +45,17 @@ window.TaskTarget = class TaskTarget {
   }
 
   searchMode(open) {
+    if (open) {
+      this.workspacePicker.close();
+    }
     this.clearResults();
     this.ui('finder').hidden = !open;
     this.ui('existing').setAttribute('aria-expanded', String(open));
   }
 
-  workspaces() {
-    const cwd = this.current().cwd;
-    if (cwd) {
-      this.paths.add(cwd);
-    }
-    const make = (value, label) => {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      option.title = value;
-      option.selected = value === cwd;
-      option.disabled = !value;
-      return option;
-    };
-    const label = (path) => path.split(/[\\/]/).filter(Boolean).pop() || path;
-    const paths = [...this.paths];
-    this.ui('workspace').replaceChildren(
-      make('', '选择工作区…'),
-      ...paths.map((path) =>
-        make(
-          path,
-          paths.some((other) => other !== path && label(other) === label(path))
-            ? path
-            : label(path),
-        ),
-      ),
-      make('@browse', '浏览文件夹…'),
-    );
-    this.ui('workspace').title = cwd;
-  }
-
   chooseWorkspace(cwd) {
     const draft = this.current();
-    if (cwd === draft.cwd) {
+    if (this.workspaceKey(cwd) === this.workspaceKey(draft.cwd)) {
       return;
     }
     draft.cwd = cwd;
@@ -106,7 +70,11 @@ window.TaskTarget = class TaskTarget {
     this.searchMode(false);
     ui('search').value = '';
     ui('sessionChoice').disabled = !cwd;
-    this.workspaces();
+    if (cwd) {
+      this.paths.add(cwd);
+    }
+    this.workspacePicker.close();
+    this.workspacePicker.currentLabel();
     ui('workspacePath').textContent = cwd || '尚未选择';
     ui('targetName').textContent =
       target?.title || (target?.kind === 'new' ? '发送时新建会话' : '尚未选择会话');
@@ -120,7 +88,7 @@ window.TaskTarget = class TaskTarget {
   async folder() {
     const draft = this.current();
     try {
-      const result = await this.api.taskWorkspace();
+      const result = await this.api.taskWorkspace({ cwd: draft.cwd });
       if (!result.ok) {
         throw new Error(result.error);
       }

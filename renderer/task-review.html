@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>任务确认</title>
+    <link rel="stylesheet" href="task-panel.css" />
+    <link rel="stylesheet" href="task-review.css" />
+    <script src="task-review.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <img src="../Resources/Logo.flat.svg" alt="" />
+      <h1 id="heading"></h1>
+    </header>
+    <main>
+      <div id="reviewContent">
+        <p id="draftTitle"></p>
+        <section id="delivery" hidden>
+          <dl>
+            <dt>工作区</dt>
+            <dd id="cwd"></dd>
+            <dt>工作会话</dt>
+            <dd><strong id="thread"></strong><small id="threadId"></small></dd>
+          </dl>
+          <p id="permission"></p>
+          <h2>发送正文</h2>
+          <pre id="preview" tabindex="0"></pre>
+        </section>
+        <p id="deleteInfo" hidden>
+          删除后，这份草稿会从任务面板移除。原始录音和已发布任务的回复会保留。
+        </p>
+      </div>
+    </main>
+    <footer>
+      <button id="cancel">取消</button><button class="primary" id="accept" disabled></button>
+    </footer>
+  </body>
+</html>

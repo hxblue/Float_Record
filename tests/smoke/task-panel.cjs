@@ -7,6 +7,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const { dialog } = require('electron');
+const { answerReview } = require('./task-review.cjs');
 
 async function until(run, expression, timeout = 18000) {
   const deadline = Date.now() + timeout;
@@ -64,6 +65,10 @@ async function verifyLive(run, captureResults) {
   await run("ui('results').firstChild.click()");
   assert.equal(await run("ui('targetId').textContent"), id);
   await until(run, "ui('saved').textContent==='已保存'");
+  await run("ui('publish').click()");
+  await answerReview('cancel', [id, '可能修改代码']);
+  await until(run, 'actions.publishing === null');
+  assert.equal(await run('lastActivity?.draftId === active.id'), false);
   console.log(
     'TASK_LIVE_LOOKUP_OK: title search and complete ID resolved to the same workspace thread.',
   );
@@ -83,16 +88,14 @@ function seedDrafts(root) {
 }
 
 async function checkActions(run, cwd) {
-  const oldConfirm = dialog.showMessageBox;
+  const oldPicker = dialog.showOpenDialog;
   const secret = 'float-panel-' + randomUUID();
   const text = '请让 Codex 在最终消息中原样回复测试口令，全程无需调用工具。口令为 ' + secret;
   const root = path.join(cwd, '投递验证');
   fs.mkdirSync(root);
   dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] });
   try {
-    await run(
-      "ui('addDraft').click(); ui('workspace').value='@browse'; ui('workspace').dispatchEvent(new Event('change'))",
-    );
+    await run("ui('addDraft').click(); ui('workspace').click(); ui('browseWorkspace').click()");
     await until(run, "ui('workspacePath').textContent.endsWith('投递验证')");
     await run(
       "ui('existing').click(); ui('fresh').click(); ui('body').value=" +
@@ -108,12 +111,12 @@ async function checkActions(run, cwd) {
           ')',
       ),
     );
-    dialog.showMessageBox = async () => ({ response: 0 });
     await run("ui('publish').click()");
+    await answerReview('cancel', ['新建只读会话']);
     await until(run, 'actions.publishing === null');
     assert.equal(await run('lastActivity?.draftId === active.id'), false);
-    dialog.showMessageBox = async () => ({ response: 1 });
     await run("ui('publish').click()");
+    await answerReview('accept', ['新建只读会话']);
     await until(run, 'actions.publishing === null', 620000);
     assert.equal(await run("ui('runState').textContent"), '本轮已完成');
     assert.deepEqual((await run("ui('reply').textContent")).match(/float-panel-[0-9a-f-]{36}/g), [
@@ -129,6 +132,7 @@ async function checkActions(run, cwd) {
     await run(
       "ui('results').firstChild.click(); ui('body').value='请再回复一次上一轮的口令。';ui('body').dispatchEvent(new Event('input'));ui('publish').click()",
     );
+    await answerReview('accept', [sessionId]);
     await until(run, 'actions.publishing === null', 620000);
     assert.equal(await run("ui('runState').textContent"), '本轮已完成');
     assert.deepEqual((await run("ui('reply').textContent")).match(/float-panel-[0-9a-f-]{36}/g), [
@@ -139,41 +143,54 @@ async function checkActions(run, cwd) {
       'TASK_ACTIONS_LIVE_OK: organized, canceled confirmation, new Codex turn, resumed same ID and verified both replies.',
     );
   } finally {
-    dialog.showMessageBox = oldConfirm;
+    dialog.showOpenDialog = oldPicker;
   }
 }
 
 async function checkDelete(run) {
-  const original = dialog.showMessageBox;
   const count = await run('drafts.size');
-  try {
-    await run(
-      "ui('addDraft').click(); ui('body').value='临时删除测试'; ui('body').dispatchEvent(new Event('input'))",
-    );
-    const id = await run('active.id');
-    dialog.showMessageBox = async (_win, options) => {
-      assert.match(options.detail, /临时删除测试/);
-      assert.equal(options.defaultId, 0);
-      return { response: 0 };
-    };
-    await run("ui('deleteDraft').onclick()");
-    assert.equal(await run('active.id'), id);
-    assert.equal(await run("ui('body').value"), '临时删除测试');
-    dialog.showMessageBox = async () => ({ response: 1 });
-    await run("ui('deleteDraft').onclick()");
-    await run('flush()');
-    assert.notEqual(await run('active.id'), id);
-    assert.equal(await run('selectedId === active.id'), true);
-    assert.equal(await run('drafts.size'), count);
-    const library = await run('api.taskLibrary()');
-    assert.equal(
-      library.drafts.some((draft) => draft.id === id),
-      false,
-    );
-    console.log('TASK_DELETE_OK: canceled and confirmed deletion in isolated profile.');
-  } finally {
-    dialog.showMessageBox = original;
-  }
+  await run(
+    "ui('addDraft').click(); ui('body').value='临时测试正文'; ui('body').dispatchEvent(new Event('input')); ui('renameDraft').click(); ui('draftName').value='已命名的草稿'; ui('renameForm').requestSubmit()",
+  );
+  const id = await run('active.id');
+  await run('flush()');
+  assert.equal(
+    (await run('api.taskLibrary()')).drafts.find((x) => x.id === id).title,
+    '已命名的草稿',
+  );
+  await run("ui('deleteDraft').click()");
+  await answerReview('cancel', ['已命名的草稿']);
+  await until(run, 'actions.deleting === null');
+  assert.equal(await run('active.id'), id);
+  assert.equal(await run("ui('body').value"), '临时测试正文');
+  await run("ui('deleteDraft').click()");
+  await answerReview('accept', ['已命名的草稿']);
+  await until(run, 'actions.deleting === null');
+  assert.equal(await run('selectedId === active.id'), true);
+  assert.equal(await run('drafts.size'), count);
+  assert.equal(
+    (await run('api.taskLibrary()')).drafts.some((x) => x.id === id),
+    false,
+  );
+}
+
+async function checkWorkspaceReview(run, win, smoke, selected) {
+  await run(
+    "ui('workspace').click();ui('workspaceSearch').value=active.cwd;ui('workspaceSearch').dispatchEvent(new Event('input'))",
+  );
+  await until(run, "ui('workspaceRows').children.length > 0");
+  await smoke.captureCheck(win, 'task-workspaces');
+  await run(
+    "Array.from(ui('workspaceRows').children).find(row=>target.workspaceKey(row.querySelector('small').textContent)===target.workspaceKey(active.cwd)).click()",
+  );
+  await run("ui('publish').click()");
+  await answerReview('cancel', [selected.cwd, selected.body, '新建只读会话'], (modal) =>
+    smoke.captureCheck(modal, 'task-publish-review'),
+  );
+  await until(run, 'actions.publishing === null');
+}
+async function browseWorkspace(run) {
+  await run("ui('workspace').click();ui('browseWorkspace').click()");
 }
 
 async function checkTaskPanel(smoke) {
@@ -197,9 +214,7 @@ async function checkTaskPanel(smoke) {
   }
   try {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [cwd] });
-    await run(
-      "ui('workspace').value='@browse'; ui('workspace').dispatchEvent(new Event('change'))",
-    );
+    await browseWorkspace(run);
     await until(run, "!ui('sessionChoice').disabled");
     if (process.env.FLOAT_RECORD_SMOKE_WORKSPACE) {
       await verifyLive(run, () => smoke.captureCheck(win, 'task-search'));
@@ -211,6 +226,7 @@ async function checkTaskPanel(smoke) {
     assert.equal(selected.target.kind, 'new');
     assert.equal(selected.cwd, cwd);
     await smoke.captureCheck(win, 'task-panel');
+    await checkWorkspaceReview(run, win, smoke, selected);
     if (process.argv.includes('--live-active-queue')) {
       await require('./active-queue.cjs').checkActiveQueue(run, cwd, until);
       await run('select(drafts.get(' + JSON.stringify(selected.id) + '),true)');
@@ -220,9 +236,7 @@ async function checkTaskPanel(smoke) {
       await run('select(drafts.get(' + JSON.stringify(selected.id) + '),true)');
     }
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path.dirname(cwd)] });
-    await run(
-      "ui('workspace').value='@browse'; ui('workspace').dispatchEvent(new Event('change'))",
-    );
+    await browseWorkspace(run);
     await until(run, "ui('targetName').textContent==='尚未选择会话'");
     assert.equal(await run("ui('body').value"), selected.body);
     await run("ui('closePanel').onclick()");

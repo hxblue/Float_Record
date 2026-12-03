@@ -81,7 +81,23 @@ window.FloatRecord.CompletionController = class CompletionController {
     return this.pending;
   };
 
+  async finishInput() {
+    this.cleanupCapture();
+    try {
+      this.notify(await this.completeDictation());
+    } catch (error) {
+      this.notify('口述处理失败：' + error.message);
+    } finally {
+      this.state.recorder = null;
+      this.state.chunks = [];
+      this.setPhase('idle');
+    }
+  }
+
   finalize = async () => {
+    if (this.state.inputId) {
+      return this.finishInput();
+    }
     const recorder = this.state.recorder;
     let blob = new Blob(this.state.chunks, { type: recorder.mimeType || 'audio/webm' });
     let extension = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';

@@ -6,6 +6,8 @@ const { pathToFileURL } = require('node:url');
 const { app, screen } = require('electron');
 
 const { CHANNELS, FORMATS, PHASES, SOURCES } = require('../shared/contracts.js');
+const { AttachedInput } = require('./attached-input.cjs');
+const { InputPopover } = require('./input-popover.cjs');
 const { createDragController } = require('./drag.cjs');
 const { Dictation } = require('./dictation.cjs');
 const { RecordingStore } = require('./file-store.cjs');
@@ -59,7 +61,17 @@ const fileClient = (event) =>
 const windowTransport = new WindowTransport({ entry, entryURL, finishSmoke, session, smokeTest });
 const tasks = new TaskPanel({ session, transport: windowTransport, smokeTest });
 const probe = smokeTest ? require('../tests/smoke/dictation.cjs').createProbe(liveDictation) : null;
+const preferences = new Preferences({ formats, session, smokeTest, sources });
+const popover = new InputPopover(session, windowTransport);
+const input = new AttachedInput({
+  session,
+  transport: windowTransport,
+  tasks,
+  preferences,
+  popover,
+});
 const dictation = new Dictation({
+  input,
   session,
   transport: windowTransport,
   tasks,
@@ -87,9 +99,8 @@ const settingsWindow = new SettingsWindow({
   smokeTest,
 });
 
-const preferences = new Preferences({ formats, session, smokeTest, sources });
-
 const windowHandlers = new WindowHandlers({
+  input,
   tasks,
   broadcast: (...args) => windowTransport.broadcast(...args),
   mouseTick: (...args) => pointerController.mouseTick(...args),
@@ -131,7 +142,14 @@ session.drag = createDragController({
   move: pointerController.moveFloating,
   constrain: (bounds) =>
     geometry.constrainToDisplays(
-      { ...bounds, ...geometry.windowSize(session.snapshot.phase, session.snapshot.purpose) },
+      {
+        ...bounds,
+        ...geometry.windowSize(
+          session.snapshot.phase,
+          session.snapshot.purpose,
+          session.snapshot.inputAttached,
+        ),
+      },
       screen.getAllDisplays().map((display) => display.bounds),
     ),
   onMoved: () => windowTransport.send(session.floating, CHANNELS.command, { kind: 'drag-moved' }),
@@ -156,7 +174,14 @@ if (ownsInstance) {
   app.whenReady().then(async () => {
     try {
       await preferences.initialize();
-      registerIPC({ windowHandlers, preferenceHandlers, recordingHandlers, tasks, dictation });
+      registerIPC({
+        windowHandlers,
+        preferenceHandlers,
+        recordingHandlers,
+        tasks,
+        dictation,
+        input,
+      });
       screen.on('display-removed', fitWindows);
       screen.on('display-metrics-changed', fitWindows);
       mediaPermissions.install();
@@ -179,9 +204,25 @@ if (ownsInstance) {
         );
       }
       await floatingWindow.createFloating();
+      if (session.snapshot.inputMode !== 'off') {
+        await input.configure(session.snapshot.inputMode, false);
+      }
       session.floating.once('closed', dictation.reset);
       session.floating.webContents.on('render-process-gone', dictation.reset);
       if (smokeTest) {
+        if (audioSmoke && process.argv.includes('--input-smoke')) {
+          await require('../tests/smoke/input.cjs').check({
+            input,
+            session,
+            tasks,
+            probe,
+            liveDictation,
+            captureCheck: smoke.captureCheck,
+            waitFor: smoke.waitFor,
+          });
+          finishSmoke(0);
+          return;
+        }
         await smoke.runSmoke();
         if (audioSmoke) {
           await require('../tests/smoke/dictation.cjs').check({
@@ -207,7 +248,14 @@ function fitWindows() {
     const bounds = session.floating.getBounds();
     session.floating.setBounds(
       geometry.constrainToDisplays(
-        { ...bounds, ...geometry.windowSize(session.snapshot.phase, session.snapshot.purpose) },
+        {
+          ...bounds,
+          ...geometry.windowSize(
+            session.snapshot.phase,
+            session.snapshot.purpose,
+            session.snapshot.inputAttached,
+          ),
+        },
         screen.getAllDisplays().map((display) => display.bounds),
       ),
     );
@@ -237,6 +285,7 @@ app.on('before-quit', (event) => {
     session.quitting = true;
   }
 });
+app.on('will-quit', () => input.close());
 app.on('window-all-closed', () => app.quit());
 app.on('second-instance', () => {
   if (session.floating && !session.floating.isDestroyed()) {

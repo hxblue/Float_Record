@@ -4,7 +4,22 @@ const { ipcMain } = require('electron');
 
 const { CHANNELS } = require('../shared/contracts.js');
 
-function registerIPC({ windowHandlers, preferenceHandlers, recordingHandlers, tasks, dictation }) {
+function registerIPC({
+  windowHandlers,
+  preferenceHandlers,
+  recordingHandlers,
+  tasks,
+  dictation,
+  input,
+}) {
+  ipcMain.handle(CHANNELS.inputShortcut, (event, mode) =>
+    input.transport.trusted(event, 'settings')
+      ? typeof mode === 'object' && mode !== null
+        ? input.setEnding(mode.ending)
+        : input.configure(mode)
+      : { ok: false, error: '仅设置窗口可更改绑定' },
+  );
+  ipcMain.handle(CHANNELS.inputAction, input.popover.handle);
   ipcMain.handle(CHANNELS.startDictation, dictation.open);
   ipcMain.on(CHANNELS.dictationAudio, dictation.pcm);
   ipcMain.handle(CHANNELS.endDictation, dictation.finish);

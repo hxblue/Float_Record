@@ -13,6 +13,7 @@
     "quality": "npm run standards && npm run format:check && npm run lint && npm run check && npm test",
     "desktop": "node desktop/launch.cjs",
     "desktop:smoke": "node desktop/launch.cjs --smoke-test",
+    "desktop:input-smoke": "node desktop/launch.cjs --smoke-test --audio-smoke --input-smoke",
     "desktop:diagnose": "node desktop/launch.cjs --diagnose",
     "desktop:launcher": "node desktop/build-launcher.cjs",
     "desktop:audio-smoke": "node desktop/launch.cjs --smoke-test --audio-smoke",

@@ -31,6 +31,24 @@ window.TaskEditActions = class TaskEditActions {
     this.publishing = null;
     this.deleting = null;
     ui('deleteDraft').onclick = () => this.remove();
+    ui('renameDraft').onclick = () => {
+      ui('renameForm').hidden = false;
+      ui('draftName').value = this.current().title || '';
+      ui('draftName').focus();
+      ui('draftName').select();
+    };
+    ui('cancelRename').onclick = () => {
+      ui('renameForm').hidden = true;
+      ui('renameDraft').focus();
+    };
+    ui('renameForm').onsubmit = (event) => {
+      event.preventDefault();
+      const draft = this.current();
+      draft.title = ui('draftName').value.trim();
+      this.changed(draft);
+      this.flush();
+      ui('cancelRename').click();
+    };
     ui('organize').onclick = () => this.organize();
     ui('undoOrganize').onclick = () => {
       const draft = this.current();
@@ -49,7 +67,7 @@ window.TaskEditActions = class TaskEditActions {
     this.paint();
     this.clear();
     try {
-      const title = draft.body.trim().split('\n', 1)[0].slice(0, 100) || '空白草稿';
+      const title = draft.title || draft.body.trim().split('\n', 1)[0].slice(0, 100) || '空白草稿';
       const result = await this.api.deleteTask({ id: draft.id, title });
       if (!result.ok) {
         throw new Error(result.error);

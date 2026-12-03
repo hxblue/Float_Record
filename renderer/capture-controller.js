@@ -136,7 +136,7 @@ window.FloatRecord.CaptureController = class CaptureController {
     this.state.recorder = recorder;
     this.state.chunks = [];
     recorder.addEventListener('dataavailable', (event) => {
-      if (this.state.recorder === recorder && event.data.size) {
+      if (this.state.recorder === recorder && event.data.size && !this.state.inputId) {
         this.state.chunks.push(event.data);
       }
     });
@@ -161,27 +161,48 @@ window.FloatRecord.CaptureController = class CaptureController {
     return recorder;
   };
 
-  startRecording = async (purpose = 'recording') => {
+  async openCapture(request, task, inputId) {
+    if (inputId) {
+      // Acquire the mic while ASR connects. The main process buffers these first PCM frames.
+      let failure;
+      this.dictation.open().catch((error) => {
+        failure = error;
+        if (this.state.inputId === inputId && this.state.phase === 'recording') {
+          this.notify(error.message);
+          this.stopRecording();
+        }
+      });
+      const stream = await this.captureAudio(request);
+      if (failure) {
+        throw failure;
+      }
+      return stream;
+    }
+    if (task) {
+      await this.dictation.open();
+      if (request !== this.state.request) {
+        throw new DOMException('已取消', 'AbortError');
+      }
+    }
+    return this.captureAudio(request);
+  }
+
+  startRecording = async (purpose = 'recording', inputId = null) => {
     if (this.state.phase !== 'idle' || this.state.closed) {
       return;
     }
     const request = ++this.state.request;
     this.state.purpose = purpose;
+    this.state.inputId = inputId;
     const task = purpose === 'dictation';
     if (task) {
-      this.dictation.begin();
+      this.dictation.begin(inputId);
     }
     this.state.recordingSource = task ? 'mic' : this.state.source;
     this.state.recordingFormat = this.state.outputFormat;
     this.setPhase('starting');
     try {
-      if (task) {
-        await this.dictation.open();
-        if (request !== this.state.request) {
-          throw new DOMException('已取消', 'AbortError');
-        }
-      }
-      const stream = await this.captureAudio(request);
+      const stream = await this.openCapture(request, task, inputId);
       if (request !== this.state.request || this.state.closed) {
         throw new DOMException('已取消', 'AbortError');
       }

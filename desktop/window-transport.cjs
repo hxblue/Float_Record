@@ -42,6 +42,7 @@ class WindowTransport {
         float: 'HJ · Float Record',
         settings: 'HJ · 录音设置',
         tasks: 'Float Record · 任务面板',
+        input: 'Float Record · 输入口述',
       }[role],
       frame: false,
       thickFrame: false,
@@ -54,7 +55,8 @@ class WindowTransport {
       minWidth: 1,
       minHeight: 1,
       hasShadow: role !== 'float',
-      skipTaskbar: role === 'float',
+      ...(role === 'input' ? { focusable: false } : {}),
+      skipTaskbar: role === 'float' || role === 'input',
       show: false,
       webPreferences: {
         preload: path.join(__dirname, 'preload.cjs'),

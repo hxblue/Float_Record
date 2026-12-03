@@ -133,6 +133,7 @@ const dragController = new window.FloatRecord.DragController({
 });
 
 const desktopBridge = new window.FloatRecord.DesktopBridge({
+  capture: captureController,
   $,
   applyDesktopPreferences: (...args) => preferencesController.applyDesktopPreferences(...args),
   connection,

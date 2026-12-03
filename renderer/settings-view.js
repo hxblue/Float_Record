@@ -77,7 +77,48 @@ window.FloatRecord.SettingsView = class SettingsView {
     player.hidden = true;
   };
 
+  installInput = () => {
+    if (this.desktop?.role !== 'settings' || !this.desktop.inputShortcut) {
+      return;
+    }
+    const select = this.$('inputShortcut');
+    this.$('inputSettings').hidden = false;
+    const ending = this.$('inputEnding');
+    const update = (snapshot) => {
+      ending.value = snapshot.inputEnding || 'direct';
+      ending.disabled = snapshot.phase !== 'idle';
+      select.value = snapshot.inputMode || 'off';
+      select.disabled = snapshot.phase !== 'idle';
+      this.$('inputHint').textContent =
+        snapshot.inputError ||
+        (select.value.startsWith('x')
+          ? '已接管所选侧键。若和鼠标驱动冲突，可改用键盘组合。'
+          : '启用后仅填入文字，由你手动发送。');
+    };
+    this.desktop.onSnapshot(update);
+    ending.addEventListener('change', async () => {
+      const result = await this.desktop.inputShortcut({ ending: ending.value });
+      if (!result.ok) {
+        this.$('inputHint').textContent = result.error;
+      }
+    });
+    select.addEventListener('change', async () => {
+      select.disabled = true;
+      try {
+        const result = await this.desktop.inputShortcut(select.value);
+        if (!result.ok) {
+          this.$('inputHint').textContent = result.error;
+        }
+      } catch {
+        this.$('inputHint').textContent = '无法更改快捷键，请重新打开设置';
+      } finally {
+        select.disabled = this.state.phase !== 'idle';
+      }
+    });
+  };
+
   install = () => {
+    this.installInput();
     this.$('closeSettings').addEventListener('click', () => this.closeSettings());
     this.$('settingsTab').addEventListener('click', () => this.selectSettingsTab('settings'));
     this.$('filesTab').addEventListener('click', () => this.selectSettingsTab('files'));

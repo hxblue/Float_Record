@@ -34,7 +34,7 @@ function drawList() {
     button.className = 'record';
     button.setAttribute('aria-pressed', String(draft === active));
     const title = document.createElement('strong');
-    title.textContent = draft.body.trim().split('\n')[0] || '空白草稿';
+    title.textContent = draft.title || draft.body.trim().split('\n')[0] || '空白草稿';
     button.title = title.textContent;
     const time = document.createElement('time');
     time.textContent = draft.time
@@ -101,6 +101,7 @@ function paint() {
         : actions.publishing === active.id
           ? '等待确认'
           : '待编辑';
+  ui('renameDraft').disabled = !drafts.has(active.id) || !!actions.deleting || speaking;
   ui('undoOrganize').hidden = speaking || actions.previous.get(active.id)?.after !== body;
   ui('deleteDraft').disabled =
     !drafts.has(active.id) ||
@@ -122,6 +123,9 @@ function paint() {
 }
 
 function select(draft, explicit = false) {
+  if (active?.id !== draft.id) {
+    ui('renameForm').hidden = true;
+  }
   active = draft;
   if (explicit) {
     bind(draft.id);
@@ -204,6 +208,8 @@ function flush() {
 function showTab(tab) {
   const editing = tab !== 'activity';
   panelTab = tab;
+  target.workspacePicker.close();
+  ui('renameForm').hidden = true;
   ui('draftTools').hidden = !editing;
   target.searchMode(false);
   paint();
@@ -250,6 +256,7 @@ async function load() {
     speech = result.speech;
     hydrated = true;
     select(result.drafts[0] || blankDraft());
+    target.workspacePicker.refresh();
     revealSpeech();
     if (panelTab === 'drafts') {
       bind(active.id);
@@ -323,9 +330,14 @@ window.addEventListener('blur', () => {
   }
 });
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' && !event.isComposing) {
     event.preventDefault();
-    if (!ui('finder').hidden) {
+    if (!ui('workspaces').hidden) {
+      target.workspacePicker.close();
+      ui('workspace').focus();
+    } else if (!ui('renameForm').hidden) {
+      ui('cancelRename').click();
+    } else if (!ui('finder').hidden) {
       target.searchMode(false);
       ui('existing').focus();
     } else {
@@ -334,6 +346,9 @@ window.addEventListener('keydown', (event) => {
   }
 });
 document.addEventListener('pointerdown', (event) => {
+  if (!ui('workspaceChoice').contains(event.target)) {
+    target.workspacePicker.close();
+  }
   if (!ui('sessionChoice').contains(event.target) && !ui('finder').hidden) {
     target.searchMode(false);
   }

@@ -24,6 +24,10 @@ function validDraft(draft) {
     UUID.test(draft.id) &&
     typeof draft.body === 'string' &&
     draft.body.length <= MAX_BODY &&
+    (draft.title === undefined ||
+      (typeof draft.title === 'string' &&
+        draft.title.length <= 100 &&
+        !/[\r\n]/.test(draft.title))) &&
     typeof draft.cwd === 'string' &&
     (!draft.cwd || path.isAbsolute(draft.cwd)) &&
     draft.cwd.length <= 32000 &&
@@ -116,6 +120,9 @@ class TaskDrafts {
     }
     const { id, body, cwd, target } = value;
     const draft = { id, body, cwd, target, time: Date.now() };
+    if (value.title?.trim()) {
+      draft.title = value.title.trim();
+    }
     if (nextRevision) {
       draft.voiceRevision = nextRevision;
     }

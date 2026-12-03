@@ -6,6 +6,7 @@ window.FloatRecord.DesktopBridge = class DesktopBridge {
     $,
     applyDesktopPreferences,
     connection,
+    capture,
     desktop,
     downloadRecords,
     endDrag,
@@ -23,6 +24,7 @@ window.FloatRecord.DesktopBridge = class DesktopBridge {
     this.$ = $;
     this.applyDesktopPreferences = applyDesktopPreferences;
     this.connection = connection;
+    this.capture = capture;
     this.desktop = desktop;
     this.downloadRecords = downloadRecords;
     this.endDrag = endDrag;
@@ -61,6 +63,12 @@ window.FloatRecord.DesktopBridge = class DesktopBridge {
       if (command.kind === 'drag-moved' && this.desktop.role === 'float' && this.interaction.drag) {
         this.interaction.suppressLogoClick = true;
         clearTimeout(this.state.clickTimer);
+      }
+      if (command.kind === 'input-start' && this.desktop.role === 'float') {
+        this.capture.startRecording('dictation', command.id);
+      }
+      if (command.kind === 'input-stop' && command.id === this.state.inputId) {
+        this.capture.stopRecording();
       }
       if (command.kind === 'drag-cancel') {
         this.endDrag();

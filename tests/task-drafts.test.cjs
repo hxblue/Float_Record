@@ -26,6 +26,7 @@ test('old drafts are readable and independently editable; saved destinations sur
   const revised = {
     ...old,
     body: '已修改',
+    title: '单独命名',
     cwd: root,
     target: { kind: 'existing', id: randomUUID(), title: '同名目标' },
   };
@@ -33,6 +34,8 @@ test('old drafts are readable and independently editable; saved destinations sur
   store.save(revised);
   const reopened = new TaskDrafts(root, legacy).library();
   assert.equal(reopened.drafts.length, 1);
+  assert.equal(reopened.drafts[0].title, '单独命名');
+  assert.equal(store.appendSpeech(id, randomUUID(), '续写').title, '单独命名');
   assert.deepEqual(reopened.drafts[0].target, revised.target);
   assert.equal(fs.readFileSync(legacy, 'utf8'), source);
   assert.throws(() => store.save({ ...old, id: '../invalid' }));

@@ -9,6 +9,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Float Record · 任务面板</title>
     <link rel="stylesheet" href="task-panel.css" />
+    <link rel="stylesheet" href="task-workspaces.css" />
+    <script src="task-workspaces.js" defer></script>
     <script src="task-target.js" defer></script>
     <script src="task-edit-actions.js" defer></script>
     <script src="task-panel.js" defer></script>
@@ -28,9 +30,30 @@
         <button id="organize" disabled>整理草稿</button>
         <button id="publish" class="primary" disabled>发布任务</button>
         <label for="workspace">工作区</label>
-        <select id="workspace" aria-label="工作区" disabled>
-          <option>选择工作区…</option>
-        </select>
+        <div id="workspaceChoice">
+          <button
+            id="workspace"
+            aria-label="工作区"
+            aria-expanded="false"
+            aria-controls="workspaces"
+            disabled
+          >
+            <span id="workspaceName">选择工作区…</span><span aria-hidden="true">▾</span>
+          </button>
+          <section id="workspaces" aria-label="选择工作区" hidden>
+            <div class="workspace-search">
+              <input
+                id="workspaceSearch"
+                type="search"
+                placeholder="搜索工作区名称或路径"
+                aria-label="搜索工作区名称或路径"
+              /><button id="refreshWorkspaces">刷新</button>
+            </div>
+            <button id="browseWorkspace">浏览文件夹…</button>
+            <p id="workspaceStatus" role="status"></p>
+            <div id="workspaceRows"></div>
+          </section>
+        </div>
       </div>
     </div>
     <button id="retryLoad" hidden>重新读取草稿</button>
@@ -67,7 +90,16 @@
           </fieldset>
           <small id="runState" role="status">待编辑</small>
         </div>
-        <div class="body-head"><label for="body">草稿正文</label><small id="binding"></small></div>
+        <div class="body-head">
+          <label for="body">草稿正文</label><button id="renameDraft" disabled>改名</button
+          ><small id="binding"></small>
+        </div>
+        <form id="renameForm" hidden>
+          <label for="draftName">草稿名称</label
+          ><input id="draftName" maxlength="100" placeholder="留空使用正文首行" /><button>
+            确定</button
+          ><button type="button" id="cancelRename">取消</button>
+        </form>
         <textarea
           id="body"
           maxlength="250000"

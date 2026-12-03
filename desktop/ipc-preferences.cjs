@@ -115,6 +115,11 @@ class PreferenceHandlers {
               downloadPath: '选择默认下载文件夹',
               outboxPath: '选择外部交接 outbox 文件夹',
             }[value.key],
+            buttonLabel: {
+              storagePath: '保存录音到此处',
+              downloadPath: '下载到此处',
+              outboxPath: '使用此交接目录',
+            }[value.key],
             defaultPath: this.session.snapshot[value.key] || app.getPath('documents'),
             properties: ['openDirectory', 'createDirectory'],
           },

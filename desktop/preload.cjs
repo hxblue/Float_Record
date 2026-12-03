@@ -29,6 +29,8 @@ function subscribe(channel, callback) {
 }
 const api = {
   role,
+  inputShortcut: (mode) => ipcRenderer.invoke(CHANNELS.inputShortcut, mode),
+  inputAction: (value) => ipcRenderer.invoke(CHANNELS.inputAction, value),
   startDictation: (id) => ipcRenderer.invoke(CHANNELS.startDictation, id),
   dictationAudio: (value) => ipcRenderer.send(CHANNELS.dictationAudio, value),
   endDictation: (id) => ipcRenderer.invoke(CHANNELS.endDictation, id),
@@ -42,7 +44,7 @@ const api = {
   openTasks: (tab) => ipcRenderer.invoke(CHANNELS.openTasks, tab),
   hideTasks: () => ipcRenderer.invoke(CHANNELS.hideTasks),
   taskLibrary: () => ipcRenderer.invoke(CHANNELS.taskLibrary),
-  taskWorkspace: () => ipcRenderer.invoke(CHANNELS.taskWorkspace),
+  taskWorkspace: (value) => ipcRenderer.invoke(CHANNELS.taskWorkspace, value),
   taskThreads: (value) => ipcRenderer.invoke(CHANNELS.taskThreads, value),
   focusTask: (value) => ipcRenderer.invoke(CHANNELS.focusTask, value),
   organizeTask: (value) => ipcRenderer.invoke(CHANNELS.organizeTask, value),
@@ -65,6 +67,8 @@ const api = {
 // one source in shared/contracts.js and is supplied by the sandboxed window.
 for (const key of [
   'ready',
+  'inputShortcut',
+  'inputAction',
   'startDictation',
   'dictationAudio',
   'endDictation',

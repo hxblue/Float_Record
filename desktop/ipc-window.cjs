@@ -5,6 +5,7 @@ const { CHANNELS, canTransition } = require('../shared/contracts.js');
 class WindowHandlers {
   constructor({
     broadcast,
+    input,
     tasks,
     mouseTick,
     openSettings,
@@ -20,6 +21,7 @@ class WindowHandlers {
   }) {
     this.broadcast = broadcast;
     this.tasks = tasks;
+    this.input = input;
     this.mouseTick = mouseTick;
     this.openSettings = openSettings;
     this.phases = phases;
@@ -60,7 +62,8 @@ class WindowHandlers {
     if (previousPhase === 'idle' && value.phase === 'starting') {
       this.session.snapshot.purpose = value.purpose === 'dictation' ? 'dictation' : 'recording';
       this.session.snapshot.dictationId = value.dictationId;
-      if (value.purpose === 'dictation') {
+      this.session.snapshot.inputAttached = Boolean(this.input?.owns(value.dictationId));
+      if (value.purpose === 'dictation' && !this.session.snapshot.inputAttached) {
         this.tasks.beginSpeech(value.dictationId);
       }
     }
@@ -70,6 +73,7 @@ class WindowHandlers {
       }
       this.session.snapshot.purpose = 'recording';
       this.session.snapshot.dictationId = null;
+      this.session.snapshot.inputAttached = false;
     }
     this.session.snapshot.phase = value.phase;
     if (this.sources.has(value.source)) {
@@ -103,6 +107,7 @@ class WindowHandlers {
       this.send(this.session.settings, CHANNELS.command, { kind: 'reset-player' });
     }
     if (previousPhase !== this.session.snapshot.phase) {
+      this.input?.state(value.phase, value.dictationId);
       this.resizeFloating(this.session.snapshot.phase);
     }
     this.broadcast();

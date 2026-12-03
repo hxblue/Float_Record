@@ -16,6 +16,8 @@ npm run desktop:launcher
 
 ## 当前交互
 
+Windows 桌面版可在右下角录音设置启用 **输入框口述**，用鼠标侧键将口述填入其他应用。使用方法见[用户指南](docs/USER_GUIDE.md#把口述填入当前输入框)。
+
 | 部位 | 操作 |
 | --- | --- |
 | Logo | 单击开始/暂停/恢复；快速双击结束 |
@@ -46,6 +48,8 @@ npm run desktop:handoff-smoke
 自动测试及本轮执行结果见 [测试日志](TEST_LOG.md)。`quality` 检查工程标准、格式、零警告 ESLint、JavaScript 语法和单元测试。真实 Chromium 合成麦克风验证三种容器、暂停/恢复、缓存、批量下载/删除；隐藏单实例启动和 outbox 实际交付/失败回退检查通过，交接默认关闭。`desktop:visual-smoke` 另输出实际窗口截图至忽略的诊断目录。检查不代表真实 DSH/Voice 宿主、真实设备、系统 loopback、长录音和混合 DPI 跨屏均已人工验收。
 
 ## 文档与回退
+
+输入框旁的实时字幕、停留审阅与续说已接入，操作见[用户指南](docs/USER_GUIDE.md#把口述填入当前输入框)，设计取舍见[交互方案](docs/INPUT_POPOVER_PROPOSAL.md)。
 
 第一版任务面板已接入。桌面版可选回原型旧稿或新建草稿，编辑后自动保存。选工作区后可按名称查找会话、粘贴完整 ID，或选择发送时新建。点开草稿可原位续说，顶部可整理或确认发布 Codex 任务；新建和空闲会话只读，已打开的目标会话沿用原权限，执行页显示最近一次回执。[实际操作](docs/USER_GUIDE.md#任务面板) · [后续口述、执行及通知安排](../HJ-VoiceAgent/.docs/FLOAT_RECORD_INTEGRATION.md)
 

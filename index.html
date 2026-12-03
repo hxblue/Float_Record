@@ -230,6 +230,28 @@
             <option value="wav">WAV / PCM 16-bit</option>
           </select></label
         >
+        <div id="inputSettings" hidden>
+          <label class="format-row" for="inputShortcut"
+            ><span>输入框口述</span>
+            <select id="inputShortcut">
+              <option value="off">关闭</option>
+              <option value="x2">鼠标前进侧键</option>
+              <option value="x1">鼠标后退侧键</option>
+              <option value="keyboard">Ctrl + Alt + F9</option>
+            </select>
+          </label>
+          <label class="format-row" for="inputEnding"
+            ><span>结束口述后</span>
+            <select id="inputEnding">
+              <option value="direct">直接填入</option>
+              <option value="review">停留审阅</option>
+            </select>
+          </label>
+          <p class="permission-note">
+            长按说话，松开结束。短按开始免持，双击结束。语音框里可暂停、续说或整理。
+          </p>
+          <p class="permission-note" id="inputHint" role="status"></p>
+        </div>
         <div class="directory-settings handoff-settings">
           <label class="toggle-row"
             ><span

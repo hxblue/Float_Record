@@ -7,8 +7,8 @@ window.FloatRecord.Dictation = class Dictation {
     this.segment = null;
     desktop?.onCaption?.(this.caption);
   }
-  begin() {
-    this.state.dictationId = crypto.randomUUID();
+  begin(inputId) {
+    this.state.dictationId = inputId || crypto.randomUUID();
     this.text = '';
     this.warning = '';
     this.tail = Promise.resolve();
@@ -108,10 +108,11 @@ window.FloatRecord.Dictation = class Dictation {
     const result = await this.desktop.saveDictation({
       id: this.state.dictationId,
       body: this.text,
+      incomplete: Boolean(this.warning),
     });
     if (!result.ok) {
       return '口述草稿保存失败：' + result.error;
     }
-    return [this.warning, '口述稿已存入任务面板'].filter(Boolean).join('。');
+    return [this.warning, result.message || '口述稿已存入任务面板'].filter(Boolean).join('。');
   }
 };

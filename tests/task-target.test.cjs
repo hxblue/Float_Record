@@ -15,6 +15,10 @@ function fixture() {
   );
   const ui = (id) => document.getElementById(id);
   const window = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'renderer/task-workspaces.js'), 'utf8'), {
+    document,
+    window,
+  });
   vm.runInNewContext(fs.readFileSync(path.join(root, 'renderer/task-target.js'), 'utf8'), {
     document,
     window,
@@ -37,8 +41,43 @@ function fixture() {
     changed: () => {},
     warn: assert.fail,
   });
-  return { target, draft, work, ui, calls };
+  return { target, draft, work, ui, calls, api };
 }
+
+test('workspace prefetch is shared, filters names and paths locally and refresh preserves the draft', async () => {
+  const { target, draft, ui, api } = fixture();
+  target.reset();
+  const picker = target.workspacePicker;
+  let reads = 0;
+  const load = Promise.withResolvers();
+  api.taskWorkspace = () => {
+    reads++;
+    return load.promise;
+  };
+  const initial = picker.refresh();
+  ui('workspace').click();
+  const item = { cwd: path.join(draft.cwd, '工程'), name: '自定义项目名' };
+  load.resolve({ ok: true, items: [item] });
+  await initial;
+  for (const term of [item.name, '工程']) {
+    ui('workspaceSearch').value = term;
+    ui('workspaceSearch').oninput();
+    assert.equal(ui('workspaceRows').children.length, 1);
+  }
+  ui('workspaceRows').firstChild.click();
+  assert.equal(draft.cwd, item.cwd);
+  assert.equal(draft.target, null);
+  assert.equal(draft.body, '保留正文');
+  ui('workspace').click();
+  assert.equal(reads, 1);
+  api.taskWorkspace = async () => ({ ok: false, error: '暂时不可用' });
+  await ui('refreshWorkspaces').onclick();
+  assert.equal(ui('workspaceStatus').textContent, '暂时不可用');
+  assert.equal(ui('workspaceRows').children.length, 2);
+  api.taskWorkspace = async () => ({ ok: true, items: [{ ...item, name: '更新后的名称' }] });
+  await ui('refreshWorkspaces').onclick();
+  assert.equal(ui('workspaceName').textContent, '更新后的名称');
+});
 
 test('a late lookup cannot select a thread after switching drafts or workspaces', async () => {
   const { target, draft, work, ui } = fixture();
