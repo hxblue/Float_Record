@@ -12,6 +12,7 @@ const { EXTENSIONS, originalPath } = require('./presales/archive.cjs');
 const { ProjectJobs } = require('./presales/jobs.cjs');
 const { publicUrl, researchMarkdown } = require('./presales/research.cjs');
 const { ProjectStore, UUID } = require('./presales/store.cjs');
+const { serviceStore } = require('./service-settings.cjs');
 
 const ENTRY = path.join(__dirname, '..', 'renderer', 'presales.html');
 
@@ -50,7 +51,7 @@ class PresalesPanel {
     }
     try {
       const result = await run(value);
-      if (run !== this.library && run !== this.hide) {
+      if (run !== this.library && run !== this.hide && run !== this.readServices) {
         this.notify();
       }
       return { ok: true, ...result };
@@ -84,6 +85,20 @@ class PresalesPanel {
   };
 
   create = (value) => ({ id: this.store.create(value) });
+
+  readServices = () => ({ settings: serviceStore().summary() });
+  saveServices = async (value) => ({ settings: await serviceStore().save(value) });
+
+  openServices = async (event) => {
+    if (!['float', 'settings'].some((role) => this.transport.trusted(event, role))) {
+      return { ok: false, error: '无效的服务配置入口。' };
+    }
+    const result = await this.open(event);
+    if (result.ok) {
+      this.transport.send(this.session.projects, CHANNELS.showServiceSettings, {});
+    }
+    return result;
+  };
 
   startResearch = (value) => {
     const id = this.store.createResearch(value);

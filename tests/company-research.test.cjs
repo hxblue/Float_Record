@@ -167,7 +167,7 @@ test('opening an interrupted research archive preserves the last success and wai
 });
 
 test('missing keys and provider bodies cannot leak into research errors', async () => {
-  await assert.rejects(researchCompany({}, '', new AbortController().signal), /DASHSCOPE_API_KEY/);
+  await assert.rejects(researchCompany({}, '', new AbortController().signal), /服务配置/);
   await assert.rejects(
     researchCompany({ company: '测试' }, 'synthetic', new AbortController().signal, async () => ({
       ok: false,
@@ -184,7 +184,7 @@ test('a company-only archive survives missing configuration and can be researche
   context.after(() => jobs.close());
   await jobs.research(projectId);
   assert.equal(store.get(projectId).research.status, 'failed');
-  assert.match(store.get(projectId).research.error, /DASHSCOPE_API_KEY/);
+  assert.match(store.get(projectId).research.error, /服务配置/);
   assert.equal(store.get(projectId).background, undefined);
   store.setWebsite(projectId, 'https://company.example');
   jobs.services.researchKey = () => 'synthetic';

@@ -20,6 +20,7 @@ function registerIPC({
   ipcMain.handle(CHANNELS.endGuidance, guidance.end);
   ipcMain.handle(CHANNELS.guidanceState, guidanceWindow.read);
   ipcMain.handle(CHANNELS.openProjects, presales.open);
+  ipcMain.handle(CHANNELS.openServiceSettings, presales.openServices);
   registerProjectIPC(presales);
   ipcMain.handle(CHANNELS.inputShortcut, (event, mode) =>
     input.transport.trusted(event, 'settings')
@@ -60,6 +61,8 @@ function registerIPC({
 }
 function registerProjectIPC(presales) {
   for (const [channel, run] of [
+    ['readServiceSettings', presales.readServices],
+    ['saveServiceSettings', presales.saveServices],
     ['startCompanyResearch', presales.startResearch],
     ['researchProject', presales.research],
     ['openResearchSource', presales.researchSource],

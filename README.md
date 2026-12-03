@@ -21,6 +21,8 @@ npm run desktop:launcher
 
 Windows 桌面版可在右下角录音设置启用 **输入框口述**，用鼠标侧键将口述填入其他应用。使用方法见[用户指南](docs/USER_GUIDE.md#把口述填入当前输入框)。
 
+首次使用调研、识别或文档整理，在 **录音设置 → 服务配置 · API Key** 填写百炼及文档模型服务；售前项目左侧也可打开。密钥在本机加密保存，新任务立即使用，不需要配置环境变量。[服务配置说明](docs/USER_GUIDE.md#服务配置)
+
 | 部位 | 操作 |
 | --- | --- |
 | Logo | 单击开始/暂停/恢复；快速双击结束 |
@@ -53,6 +55,7 @@ npm run desktop:audio-smoke
 npm run desktop:presales-smoke
 npm run desktop:guidance-smoke
 npm run desktop:research-smoke
+npm run desktop:services-smoke
 npm run desktop:instance-smoke
 npm run desktop:handoff-smoke
 ```

@@ -3,7 +3,7 @@
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const { app, screen } = require('electron');
+const { app, safeStorage, screen } = require('electron');
 
 const { CHANNELS, FORMATS, PHASES, SOURCES } = require('../shared/contracts.js');
 const { AttachedInput } = require('./attached-input.cjs');
@@ -24,6 +24,7 @@ const { PointerController } = require('./pointer-controller.cjs');
 const { Preferences } = require('./preferences.cjs');
 const { PresalesPanel } = require('./presales-panel.cjs');
 const { createDesktopSession } = require('./session-state.cjs');
+const { initializeServiceSettings } = require('./service-settings.cjs');
 const { SettingsWindow } = require('./settings-window.cjs');
 const { TaskPanel } = require('./task-panel.cjs');
 const { WindowTransport } = require('./window-transport.cjs');
@@ -205,6 +206,7 @@ if (ownsInstance) {
   app.whenReady().then(async () => {
     try {
       await preferences.initialize();
+      await initializeServiceSettings(app.getPath('userData'), safeStorage);
       presales.initialize();
       registerIPC({
         windowHandlers,

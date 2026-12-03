@@ -9,8 +9,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Float Record · 售前项目</title>
     <link rel="stylesheet" href="presales.css" />
+    <link rel="stylesheet" href="service-settings.css" />
     <script src="presales-view.js" defer></script>
     <script src="research-view.js" defer></script>
+    <script src="service-settings.js" defer></script>
     <script src="presales.js" defer></script>
   </head>
   <body>
@@ -33,12 +35,13 @@
         <button id="newResearch" class="primary" type="button">从公司名称开始调研</button>
         <div id="projectList"></div>
         <p class="hint" id="bindingStatus">后续录音未关联项目</p>
+        <button id="configureServices" type="button">服务配置 · API Key</button>
         <details class="service-help">
           <summary>处理服务</summary>
           <p id="serviceStatus"></p>
           <p>
-            企业联网调研只需配置百炼 DASHSCOPE_API_KEY。录音识别也使用百炼；文档整理与通话提示还需
-            DEEPSEEK_API_KEY 或已有公司中转站。
+            在上方“服务配置”填写百炼 API
+            Key，用于企业调研与语音识别；文档整理和通话提示还需配置文档模型。
           </p>
           <p>压缩录音转换需要 FFmpeg，可配置 FLOAT_RECORD_FFMPEG。配置方法见项目使用指南。</p>
         </details>
@@ -210,5 +213,72 @@
         </article>
       </main>
     </div>
+    <dialog id="serviceSettingsDialog" aria-labelledby="serviceSettingsTitle">
+      <form id="serviceSettingsForm" autocomplete="off">
+        <div class="service-heading">
+          <div>
+            <small>FLOAT RECORD / 服务连接</small>
+            <h2 id="serviceSettingsTitle">服务配置</h2>
+          </div>
+          <button id="closeServiceSettings" type="button" aria-label="关闭服务配置">×</button>
+        </div>
+        <section class="service-group">
+          <h3>企业调研与语音识别</h3>
+          <p class="hint">使用阿里云百炼北京地域的 API Key，供联网调研、录音识别与实时口述使用。</p>
+          <label
+            >百炼 API Key<input
+              id="serviceDashscopeKey"
+              type="password"
+              autocomplete="new-password"
+              maxlength="4096"
+          /></label>
+          <label class="service-clear"
+            ><input id="clearDashscopeKey" type="checkbox" />清除已保存的百炼 Key</label
+          >
+        </section>
+        <section class="service-group">
+          <h3>文档整理与沟通提示</h3>
+          <p class="hint">项目文档、通话建议和任务稿整理共用此模型服务。</p>
+          <label
+            >服务提供方<select id="serviceProvider">
+              <option value="deepseek">DeepSeek 官方服务</option>
+              <option value="compatible">公司中转站 / OpenAI 兼容接口</option>
+            </select></label
+          >
+          <div class="service-model-fields">
+            <label
+              >API 基址<input
+                id="serviceBaseUrl"
+                type="url"
+                required
+                maxlength="2048"
+                placeholder="https://服务地址/v1"
+            /></label>
+            <label
+              >模型名称<input
+                id="serviceModel"
+                required
+                maxlength="120"
+                placeholder="填写服务提供的模型名"
+            /></label>
+          </div>
+          <p class="hint">基址填写到版本路径（如 /v1），无需追加 /chat/completions。</p>
+          <label
+            >文档模型 API Key<input
+              id="serviceModelKey"
+              type="password"
+              autocomplete="new-password"
+              maxlength="4096"
+          /></label>
+          <label class="service-clear"
+            ><input id="clearModelKey" type="checkbox" />清除已保存的文档模型 Key</label
+          >
+        </section>
+        <div class="service-footer">
+          <p id="serviceSettingsStatus" role="status"></p>
+          <button id="saveServiceSettings" type="submit" class="primary">保存配置</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

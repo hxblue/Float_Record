@@ -1,30 +1,8 @@
 'use strict';
 
-const { spawnSync } = require('node:child_process');
-const path = require('node:path');
-
+const { modelConfiguration } = require('./service-settings.cjs');
 const { UUID } = require('./task-drafts.cjs');
 const { publishConfirmed } = require('./task-queue.cjs');
-
-function readWindowsOrganizerEnvironment() {
-  if (process.platform !== 'win32') {
-    return undefined;
-  }
-  // Read the saved configuration as a group because Explorer can inherit older variables.
-  const { stdout, error } = spawnSync(
-    path.join(process.env.SystemRoot, 'System32', 'reg.exe'),
-    ['query', 'HKCU\\Environment', '/f', 'FLOAT_RECORD_ORGANIZER_'],
-    { encoding: 'utf8', windowsHide: true, timeout: 2000 },
-  );
-  if (error) {
-    throw new Error('无法读取整理草稿的 Windows 用户配置', { cause: error });
-  }
-  const values = (stdout || '').matchAll(
-    /^[ \t]+(FLOAT_RECORD_ORGANIZER_(?:BASE_URL|API_KEY|MODEL))[ \t]+REG_(?:EXPAND_)?SZ[ \t]+(.+)$/gim,
-  );
-  const entries = Array.from(values, ([, name, value]) => [name.toUpperCase(), value.trim()]);
-  return entries.length ? Object.fromEntries(entries) : undefined;
-}
 
 function organizerConfig(env) {
   const base = env.FLOAT_RECORD_ORGANIZER_BASE_URL?.trim();
@@ -58,9 +36,9 @@ async function organize({ body }, purpose = 'task', { env, request = fetch } = {
   if (typeof body !== 'string' || !body.trim() || body.length > 250000) {
     throw new Error('请先填写草稿正文');
   }
-  const { endpoint, key, model, provider, thinking } = organizerConfig(
-    env ?? readWindowsOrganizerEnvironment() ?? process.env,
-  );
+  const { endpoint, key, model, provider, thinking } = env
+    ? organizerConfig(env)
+    : modelConfiguration();
   const response = await request(endpoint, {
     method: 'POST',
     redirect: 'error',
@@ -180,4 +158,4 @@ class TaskActions {
     }
   }
 }
-module.exports = { TaskActions, organizerConfig, readWindowsOrganizerEnvironment };
+module.exports = { TaskActions, organizerConfig };

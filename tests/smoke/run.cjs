@@ -7,6 +7,7 @@ const guidanceSmoke = require('./guidance.cjs');
 const inputSmoke = require('./input.cjs');
 const presalesSmoke = require('./presales.cjs');
 const researchSmoke = require('./research.cjs');
+const servicesSmoke = require('./services.cjs');
 
 async function run({
   input,
@@ -33,6 +34,9 @@ async function run({
     return;
   }
   await smoke.runSmoke();
+  if (process.argv.includes('--services-smoke')) {
+    await servicesSmoke.check({ session, waitFor: smoke.waitFor });
+  }
   if (process.argv.includes('--research-smoke')) {
     await researchSmoke.check({ session, presales, waitFor: smoke.waitFor });
   }

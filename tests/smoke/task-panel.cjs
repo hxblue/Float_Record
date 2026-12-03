@@ -7,6 +7,8 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const { dialog } = require('electron');
+
+const { serviceStore } = require('../../desktop/service-settings.cjs');
 const { answerReview } = require('./task-review.cjs');
 
 async function until(run, expression, timeout = 18000) {
@@ -195,9 +197,9 @@ async function browseWorkspace(run) {
 
 async function checkOrganizer(run) {
   assert.equal(
-    Object.keys(process.env).some((key) => key.startsWith('FLOAT_RECORD_ORGANIZER_')),
-    false,
-    'The test must exercise saved Windows settings without inherited organizer variables.',
+    serviceStore().summary().hasModelKey,
+    true,
+    'Live organizer smoke requires app service settings in its explicitly selected test profile.',
   );
   const body = '嗯，麻烦值班同事吧，把标记 FLOAT-RELAY-DESKTOP-OK 记到值班日志啊。';
   await run(
@@ -208,7 +210,9 @@ async function checkOrganizer(run) {
   assert.notEqual(edited, body, 'The desktop organizer did not return an edited draft.');
   assert.match(edited, /FLOAT-RELAY-DESKTOP-OK/);
   assert.equal(await run("ui('saved').textContent"), '已保存');
-  console.log('ORGANIZER_SMOKE_OK: desktop button saved an edited draft using Windows settings.');
+  console.log(
+    'ORGANIZER_SMOKE_OK: desktop button saved an edited draft using app service settings.',
+  );
 }
 
 async function checkTaskPanel(smoke) {

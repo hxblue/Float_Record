@@ -1,23 +1,8 @@
 'use strict';
 
-const { spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
-const path = require('node:path');
 
-function apiKey() {
-  if (process.env.DASHSCOPE_API_KEY || process.platform !== 'win32') {
-    return process.env.DASHSCOPE_API_KEY;
-  }
-  // Explorer or an existing launcher can predate a user environment update.
-  const result = spawnSync(
-    path.join(process.env.SystemRoot, 'System32', 'reg.exe'),
-    ['query', 'HKCU\\Environment', '/v', 'DASHSCOPE_API_KEY'],
-    { encoding: 'utf8', windowsHide: true, timeout: 2000 },
-  );
-  return result.status === 0
-    ? result.stdout.match(/DASHSCOPE_API_KEY\s+REG_(?:EXPAND_)?SZ\s+(\S+)/i)?.[1]
-    : null;
-}
+const { researchKey } = require('./service-settings.cjs');
 
 // Same wire protocol as the HJ prototype. One instance owns one segment and its deadlines.
 class SpeechSegment {
@@ -116,10 +101,10 @@ class SpeechSegment {
 function streamAsr(
   report,
   connect = (url, options) => new WebSocket(url, options),
-  key = apiKey(),
+  key = researchKey(),
 ) {
   if (!key) {
-    throw new Error('请先配置北京地域 DASHSCOPE_API_KEY，再试任务口述');
+    throw new Error('请在“服务配置”中填写北京地域百炼 API Key，再试口述');
   }
   return new SpeechSegment(
     connect('wss://dashscope.aliyuncs.com/api-ws/v1/inference', {

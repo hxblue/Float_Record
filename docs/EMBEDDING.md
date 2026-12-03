@@ -2,6 +2,12 @@
 
 ## 售前项目内部契约
 
+### 应用内服务配置
+
+`readServiceSettings()`、`saveServiceSettings(value)` 只允许售前窗口的受信主 frame；`openServiceSettings()` 从受信 float/settings 打开项目窗口中的配置对话框。配置读取只返回 provider、baseUrl、model、revision、密钥是否已设置和可操作错误，不返回已保存密钥。保存携带 revision，空密钥字段表示保留，显式 clear 字段才删除；更换模型服务提供方或基址必须提供该服务的新密钥，避免将原服务凭据发送到另一个地址。
+
+服务设置独立保存于 `userData/services.enc.json`，main 单写者以 Electron safeStorage 异步加密后原子替换。写入失败不替换内存配置；读取失败保留原文件并拒绝覆盖。密钥不写入项目档案、普通偏好、日志或渲染器响应；系统加密不可用时不降级明文。所有生产识别、企业调研、任务/输入整理、项目文档和提示使用同一应用配置，不再自动读取 API Key 环境变量。保存只校验并持久化，不产生真实网络请求；下一次任务或连接读取新配置，已开始的任务沿用其配置快照。
+
 ### 从公司名称开始企业调研
 
 `startCompanyResearch({company,website?})` 仅允许售前主 frame，名称必填、官网可选。它建立独立调研档案并生成唯一项目编号，不要求预先提供销售负责人、录音或沟通记录，不改变当前录音关联。`researchProject({projectId,website?})` 对已有项目重新调研，与该项目其他后台作业共用单写者锁。两者仅将企业名称、官网和项目名发送给百炼公开搜索，不发送录音、项目文档或其他服务的密钥。
@@ -195,7 +201,7 @@ taskThreads({cwd, index:true}) 通过同一个临时 Codex 进程分批读取该
 
 focusTask(id 或 null) 表示面板显式选稿或解除选择，收起窗口时清空。organizeTask 只返回指定正文的整理结果。publishTask 核对已保存的草稿版本与目标，经宿主确认后按目标类型投递；任务面板可从 taskLibrary 获取最近一次投递状态及回复。
 
-草稿整理默认使用 `DEEPSEEK_API_KEY` 和 DeepSeek 官方接口。管理员可通过 `FLOAT_RECORD_ORGANIZER_BASE_URL`、`FLOAT_RECORD_ORGANIZER_API_KEY` 和 `FLOAT_RECORD_ORGANIZER_MODEL` 选择 OpenAI 兼容中转站。Windows 主进程在整理时优先读取同一组 Windows 用户环境变量，也可从启动进程环境读取。中转站配置需要三项齐备。基址使用 HTTPS，保留服务商要求的版本前缀（如 `/v1`），程序在其后追加 `/chat/completions`。应用拒绝重定向。
+草稿整理、输入整理和项目文档使用统一应用内服务配置，默认 DeepSeek 官方接口，也可在服务配置对话框选择 OpenAI 兼容中转站。主进程读取已解密的配置快照，不自动读取 API Key 环境变量。中转站使用 HTTPS 基址、密钥和模型，保留服务商要求的版本前缀（如 `/v1`），程序在其后追加 `/chat/completions`，拒绝重定向。
 
 新建及未被占用的会话使用只读 exec。已有会话的 exec resume 在轮次开始前明确拒绝第二个写入者（THREAD_BUSY）时，才转到实验性 thread/queue/add。确认框预先说明原会话可能有代码写入权限。发送前复核工作区与 ID，入队响应必须回显同一 clientUserMessageId 及完整正文；进程异常或回执丢失后不自动重投。
 

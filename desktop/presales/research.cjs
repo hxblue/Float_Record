@@ -118,7 +118,7 @@ function researchQuery(project) {
 // never the document organizer credential or the project's private call records.
 async function researchCompany(project, apiKey, signal, request = fetch) {
   if (!apiKey) {
-    throw new Error('企业联网调研需要配置 DASHSCOPE_API_KEY，档案和旧结果已保留。');
+    throw new Error('请在“服务配置”中填写百炼 API Key，档案和旧结果已保留。');
   }
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(45000)]);
   let response;

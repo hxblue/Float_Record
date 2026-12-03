@@ -1,36 +1,8 @@
 'use strict';
 
-const { spawnSync } = require('node:child_process');
 const fs = require('node:fs/promises');
-const path = require('node:path');
 
-const { organizerConfig, readWindowsOrganizerEnvironment } = require('../task-actions.cjs');
-
-function userVariable(key) {
-  if (process.platform !== 'win32') {
-    return process.env[key];
-  }
-  const { stdout, status } = spawnSync(
-    path.join(process.env.SystemRoot, 'System32', 'reg.exe'),
-    ['query', 'HKCU\\Environment', '/v', key],
-    { encoding: 'utf8', windowsHide: true, timeout: 2000 },
-  );
-  const found = status === 0 && stdout.match(/REG_(?:EXPAND_)?SZ\s+([^\r\n]+)/);
-  return found ? found[1].trim() : process.env[key];
-}
-
-function serviceConfiguration() {
-  const env = {
-    ...process.env,
-    ...readWindowsOrganizerEnvironment(),
-    DEEPSEEK_API_KEY: userVariable('DEEPSEEK_API_KEY'),
-  };
-  return { cloud: organizerConfig(env), asrKey: userVariable('DASHSCOPE_API_KEY')?.trim() };
-}
-
-function researchKey() {
-  return userVariable('DASHSCOPE_API_KEY')?.trim();
-}
+const { researchKey, serviceConfiguration } = require('../service-settings.cjs');
 
 async function requestJson(messages, config, cancelSignal, request = fetch) {
   const response = await request(config.endpoint, {

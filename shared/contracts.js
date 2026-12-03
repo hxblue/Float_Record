@@ -1,6 +1,10 @@
 'use strict';
 
 const PROJECT_CHANNELS = Object.freeze({
+  openServiceSettings: 'float:open-service-settings',
+  showServiceSettings: 'float:show-service-settings',
+  readServiceSettings: 'float:read-service-settings',
+  saveServiceSettings: 'float:save-service-settings',
   startCompanyResearch: 'float:start-company-research',
   researchProject: 'float:research-project',
   openResearchSource: 'float:open-research-source',

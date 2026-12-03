@@ -17,6 +17,7 @@ const draft = () =>
   version === 'latest'
     ? project()?.documents.at(-1)
     : project()?.documents.find((item) => item.version === Number(version));
+const serviceSettings = new window.ServiceSettingsView(api, refresh, notice);
 const researchView = new window.ResearchView({
   api,
   notice,
@@ -104,7 +105,7 @@ function renderList() {
   const active = state.projects.find((item) => item.id === state.binding?.projectId);
   $('bindingStatus').textContent = active ? `后续录音关联：${active.name}` : '后续录音未关联项目';
   $('serviceStatus').textContent =
-    (state.researchConfigured ? '企业调研服务已配置。' : '企业调研需配置百炼密钥。') +
+    (state.researchConfigured ? '企业调研服务已配置。' : '请在“服务配置”填写百炼 Key。') +
     (state.configured
       ? '录音和文档处理服务已配置。'
       : '录音和文档处理服务未配置完整；录音仍会保留。');
@@ -222,6 +223,7 @@ function installForms() {
 }
 
 function install() {
+  serviceSettings.install();
   researchView.install();
   $('newResearch').addEventListener('click', () => {
     researching = true;
