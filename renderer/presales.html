@@ -10,6 +10,7 @@
     <title>Float Record · 售前项目</title>
     <link rel="stylesheet" href="presales.css" />
     <link rel="stylesheet" href="service-settings.css" />
+    <script src="../shared/document-links.js" defer></script>
     <script src="presales-view.js" defer></script>
     <script src="research-view.js" defer></script>
     <script src="service-settings.js" defer></script>
@@ -114,12 +115,12 @@
             </div>
             <span class="draft-tag">项目文档草稿</span>
           </div>
-          <section aria-label="会前企业背景">
+          <section aria-label="会前调研">
             <div class="section-heading">
-              <h3>会前企业背景</h3>
+              <h3>会前调研</h3>
               <button id="researchProject" type="button">按公司名称调研</button>
             </div>
-            <p class="hint">直接使用上方客户公司名称调研，无需提供官网。</p>
+            <p class="hint">按公司名称生成初始项目文档，内容统一在下方“项目文档”查看。</p>
             <details class="research-options">
               <summary>补充官网（选填，没有也可以调研）</summary>
               <label class="research-website"
@@ -133,13 +134,8 @@
             </details>
             <div class="research-tools">
               <button id="stopResearch" type="button" hidden>停止调研</button
-              ><button id="useResearchDraft" type="button" disabled>查看项目文档</button
               ><small id="researchStatus" role="status"></small>
             </div>
-            <div id="researchBackground"></div>
-            <p class="hint">
-              调研成功会自动形成初始项目文档，可直接开启通话提示。公开资料保留来源与待核实标记，不代表客户已确认需求；已有人工文档会保留。
-            </p>
           </section>
           <section class="binding">
             <label

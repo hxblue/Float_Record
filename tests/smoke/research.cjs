@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { shell } = require('electron');
+
 const { researchCompany } = require('../../desktop/presales/research.cjs');
 
 const SUMMARY =
@@ -92,6 +94,51 @@ async function checkMissingKey(page, presales, projectId, waitFor) {
   }
 }
 
+async function checkDocumentSource(page, presales, projectId, waitFor) {
+  const result = {
+    summary: SUMMARY,
+    sources: [{ title: '后来更新的来源', url: 'https://new-source.example/' }],
+  };
+  presales.store.saveResearch(projectId, result);
+  const opened = [];
+  const original = shell.openExternal;
+  shell.openExternal = async (url) => {
+    opened.push(url);
+  };
+  try {
+    await page.executeJavaScript(
+      `document.querySelector('#documentView .document-text a').click(); void 0`,
+    );
+    await waitFor(() => opened.length === 1, 'source opened from selected document');
+    assert.equal(opened[0], 'https://company.example/about');
+    assert.notEqual(opened[0], presales.store.get(projectId).background.sources[0].url);
+    const invalid = await page.executeJavaScript(
+      `window.floatDesktop.openResearchSource({projectId:${JSON.stringify(projectId)},version:999,index:0})`,
+    );
+    assert.equal(invalid.ok, false);
+  } finally {
+    shell.openExternal = original;
+  }
+}
+
+async function checkDocumentEdit(page, presales, projectId, waitFor) {
+  const previousVersions = presales.store.get(projectId).documents.length;
+  await page.executeJavaScript(`document.getElementById('editDocument').click(); void 0`);
+  await page.executeJavaScript(`(async () => {
+    const deadline=Date.now()+4000;
+    while(!document.getElementById('documentContent').value.includes('不代表客户确认')) {
+      if(Date.now()>deadline)throw Error('Research draft did not enter editor');
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    document.getElementById('documentForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+  })()`);
+  await waitFor(
+    () => presales.store.get(projectId).documents.length === previousVersions + 1,
+    'reviewed research draft save',
+  );
+  assert.match(presales.store.get(projectId).documents.at(-1).content, /company.example/);
+}
+
 async function check({ session, presales, waitFor }) {
   const floating = session.floating.webContents;
   assert.equal((await floating.executeJavaScript('window.floatDesktop.openProjects()')).ok, true);
@@ -106,7 +153,7 @@ async function check({ session, presales, waitFor }) {
   const projectId = presales.store.read().projects[0].id;
   await page.executeJavaScript(`(async () => {
     const deadline=Date.now()+5000;
-    while(!document.getElementById('researchBackground').textContent.includes('智能物流业务')) {
+    while(!document.getElementById('documentView').textContent.includes('智能物流业务')) {
       if(Date.now()>deadline)throw Error('Research output did not render');
       await new Promise(resolve=>setTimeout(resolve,20));
     }
@@ -134,23 +181,15 @@ async function check({ session, presales, waitFor }) {
     'window.floatDesktop.startCompanyResearch({company:"不应创建"})',
   );
   assert.equal(denied.ok, false);
-  await page.executeJavaScript(`document.getElementById('useResearchDraft').click(); void 0`);
-  const previousVersions = presales.store.get(projectId).documents.length;
-  await page.executeJavaScript(`document.getElementById('editDocument').click(); void 0`);
-  await page.executeJavaScript(`(async () => {
-    const deadline=Date.now()+4000;
-    while(!document.getElementById('documentContent').value.includes('不代表客户确认')) {
-      if(Date.now()>deadline)throw Error('Research draft did not enter editor');
-      await new Promise(resolve=>setTimeout(resolve,20));
-    }
-    document.getElementById('documentForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
-  })()`);
-  await waitFor(
-    () => presales.store.get(projectId).documents.length === previousVersions + 1,
-    'reviewed research draft save',
-  );
-  assert.match(presales.store.get(projectId).documents.at(-1).content, /company.example/);
+  await checkDocumentEdit(page, presales, projectId, waitFor);
   await refreshExisting(page, presales, projectId, waitFor);
+  await checkDocumentSource(page, presales, projectId, waitFor);
+  assert.equal(
+    await page.executeJavaScript(
+      `document.querySelector('[aria-label="会前调研"]').textContent.includes('智能物流业务')`,
+    ),
+    false,
+  );
   await page.executeJavaScript(`document.getElementById('projectName').scrollIntoView();
     new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
   const output = path.join(__dirname, '../../desktop/.diagnostics');

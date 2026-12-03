@@ -7,6 +7,7 @@ const { pathToFileURL } = require('node:url');
 const { app, dialog, screen, shell } = require('electron');
 
 const { CHANNELS } = require('../shared/contracts.js');
+const { documentLinks } = require('../shared/document-links.js');
 const { constrain } = require('./geometry.cjs');
 const { EXTENSIONS, originalPath } = require('./presales/archive.cjs');
 const { ProjectJobs } = require('./presales/jobs.cjs');
@@ -136,7 +137,17 @@ class PresalesPanel {
     if (!Number.isInteger(value?.index) || value.index < 0) {
       throw new Error('请选择有效的公开来源。');
     }
-    const source = this.store.get(value.projectId).background?.sources[value.index];
+    const project = this.store.get(value.projectId);
+    let source;
+    if (value.version !== undefined) {
+      if (!Number.isInteger(value.version) || value.version < 1) {
+        throw new Error('请选择有效的文档版本。');
+      }
+      const document = project.documents.find((item) => item.version === value.version);
+      source = documentLinks(document?.content)[value.index];
+    } else {
+      source = project.background?.sources[value.index];
+    }
     if (!source) {
       throw new Error('来源已不可用，请刷新后重试。');
     }

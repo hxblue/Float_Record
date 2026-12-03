@@ -25,11 +25,6 @@ const researchView = new window.ResearchView({
   openSettings: (message) => serviceSettings.open(message),
   selected: () => selected,
   showProject: select,
-  showDocument: () => {
-    version = 'latest';
-    render();
-    $('documentView').scrollIntoView({ block: 'start' });
-  },
 });
 
 function notice(message = '') {
@@ -131,7 +126,7 @@ function render() {
   $('projectName').textContent = current.name;
   $('projectCompany').textContent =
     `${current.company} · 销售 ${current.owner || '未填写'} · 售前 ${current.engineer || '未填写'}`;
-  researchView.render(current, state, editingVersion !== null);
+  researchView.render(current, state);
   $('bind').disabled = $('unbind').disabled = state.recording || !!state.warning;
   $('guidanceEnabled').disabled = state.recording || !!state.warning || !current.documents.length;
   const enabled = state.binding?.projectId === selected && state.binding.guidance;
@@ -172,7 +167,11 @@ function renderVersions(current) {
   $('version').value = version;
   $('version').disabled = editingVersion !== null;
   $('exportDocument').disabled = !draft();
-  view.documentVersion(draft(), $('documentView'), $('evidence'));
+  const displayed = draft();
+  const projectId = current.id;
+  view.documentVersion(displayed, $('documentView'), $('evidence'), (index) =>
+    action('openResearchSource', { projectId, version: displayed.version, index }),
+  );
 }
 
 function edit() {

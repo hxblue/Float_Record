@@ -151,25 +151,6 @@ small,
   flex-wrap: wrap;
   margin: 12px 0;
 }
-.research-summary {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.9;
-  font-size: 14px;
-}
-#researchBackground ol {
-  padding-left: 22px;
-}
-#researchBackground li {
-  margin: 10px 0;
-}
-#researchBackground li button {
-  text-align: left;
-}
-#researchBackground li small {
-  display: block;
-  overflow-wrap: anywhere;
-}
 .guidance-option {
   display: flex;
   flex-direction: row;

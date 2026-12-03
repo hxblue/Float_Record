@@ -76,7 +76,25 @@ function notes(project, host) {
   }
 }
 
-function documentVersion(draft, host, evidenceHost) {
+function documentText(draft, openSource) {
+  const body = element('pre', undefined, 'document-text');
+  let offset = 0;
+  for (const [index, source] of window.documentLinks(draft.content).entries()) {
+    body.append(document.createTextNode(draft.content.slice(offset, source.start)));
+    const link = element('a', source.text);
+    link.href = source.url;
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      openSource?.(index);
+    });
+    body.append(link);
+    offset = source.end;
+  }
+  body.append(document.createTextNode(draft.content.slice(offset)));
+  return body;
+}
+
+function documentVersion(draft, host, evidenceHost, openSource) {
   host.replaceChildren();
   evidenceHost.replaceChildren();
   if (!draft) {
@@ -86,7 +104,7 @@ function documentVersion(draft, host, evidenceHost) {
   host.append(
     element('h3', draft.title),
     element('p', draft.summary, 'document-summary'),
-    element('pre', draft.content, 'document-text'),
+    documentText(draft, openSource),
   );
   for (const source of draft.evidence) {
     const link = element('a', '定位原文记录');

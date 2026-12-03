@@ -22,7 +22,9 @@
 
 旧档案已有背景但没有文档时，读取校验后补齐确定性的调研初稿，下一次正常写入持久化，不额外调用模型。会前调研、人工文档、录后整理都可作为已保存参考；通话开始仍冻结其版本和正文。页面提供显式“开启通话提示”按钮，一次保存该项目关联与提示选项，随后等待普通录音，不自动采集音频。
 
-`researchDraft({projectId})` 返回已保存背景生成的 `{ok:true,content}`，保留为只读兼容接口；页面“查看项目文档”直接定位已自动生成的文档。调研状态复用 `PROJECT_PHASES`：preparing → done/failed/cancelled；重试从 preparing 重入，后台项目作业结束后才释放锁。持久化背景读取时校验正文、时间、来源结构和 HTTP(S) 网址；损坏档案沿用禁止覆盖策略。
+“会前调研”只显示触发、进度、完成时间与错误，不展示正文或来源列表，也不另设文档查看按钮；内容统一由“项目文档”按所选版本显示。`openResearchSource({projectId,version?,index})` 提供 version 时，main 从该已保存文档的独立 HTTP(S) 来源行解析目标；不使用最新背景替换旧版本来源，不接受页面任意 URL。未提供 version 时保留原背景来源索引行为。
+
+`researchDraft({projectId})` 返回已保存背景生成的 `{ok:true,content}`，保留为只读兼容接口；页面统一通过“项目文档”读取已保存版本。调研状态复用 `PROJECT_PHASES`：preparing → done/failed/cancelled；重试从 preparing 重入，后台项目作业结束后才释放锁。持久化背景读取时校验正文、时间、来源结构和 HTTP(S) 网址；损坏档案沿用禁止覆盖策略。
 
 ### 通话中的文档提示
 
