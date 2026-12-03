@@ -159,6 +159,8 @@ taskThreads({cwd, index:true}) 通过同一个临时 Codex 进程分批读取该
 
 focusTask(id 或 null) 表示面板显式选稿或解除选择，收起窗口时清空。organizeTask 只返回指定正文的整理结果。publishTask 核对已保存的草稿版本与目标，经宿主确认后按目标类型投递；任务面板可从 taskLibrary 获取最近一次投递状态及回复。
 
+草稿整理默认使用 `DEEPSEEK_API_KEY` 和 DeepSeek 官方接口。管理员可通过 `FLOAT_RECORD_ORGANIZER_BASE_URL`、`FLOAT_RECORD_ORGANIZER_API_KEY` 和 `FLOAT_RECORD_ORGANIZER_MODEL` 选择 OpenAI 兼容中转站。Windows 主进程在整理时优先读取同一组 Windows 用户环境变量，也可从启动进程环境读取。中转站配置需要三项齐备。基址使用 HTTPS，保留服务商要求的版本前缀（如 `/v1`），程序在其后追加 `/chat/completions`。应用拒绝重定向。
+
 新建及未被占用的会话使用只读 exec。已有会话的 exec resume 在轮次开始前明确拒绝第二个写入者（THREAD_BUSY）时，才转到实验性 thread/queue/add。确认框预先说明原会话可能有代码写入权限。发送前复核工作区与 ID，入队响应必须回显同一 clientUserMessageId 及完整正文；进程异常或回执丢失后不自动重投。
 
 主进程保存最近一次投递的消息 ID、队列 ID 和可用的轮次 ID。回执从发送前的 rollout 末尾开始只读，按 UserMessage.client_id 绑定 turn_id，再按同轮 task_complete / turn_aborted 核对终态。文件不可用时按 thread/turns/list 分页核对结构化消息和最终回复；旁观进程投影出的 interrupted 不能单独确认中断。排队或执行跨宿主重启时按已有入队凭据提示核对原记录。
