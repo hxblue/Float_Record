@@ -10,6 +10,7 @@ const { CHANNELS } = require('../shared/contracts.js');
 const { constrain } = require('./geometry.cjs');
 const { EXTENSIONS, originalPath } = require('./presales/archive.cjs');
 const { ProjectJobs } = require('./presales/jobs.cjs');
+const { publicUrl, researchMarkdown } = require('./presales/research.cjs');
 const { ProjectStore, UUID } = require('./presales/store.cjs');
 
 const ENTRY = path.join(__dirname, '..', 'renderer', 'presales.html');
@@ -60,10 +61,16 @@ class PresalesPanel {
 
   library = () => {
     let configured = false;
+    let researchConfigured = false;
     try {
       configured = Boolean(this.jobs.services.configuration().asrKey);
     } catch {
       // An incomplete organizer is reported as unavailable without exposing credentials.
+    }
+    try {
+      researchConfigured = Boolean(this.jobs.services.researchKey?.());
+    } catch {
+      // Show availability only; no key or raw environment detail is exposed to the page.
     }
     return {
       ...this.store.read(),
@@ -71,11 +78,39 @@ class PresalesPanel {
       busy: [...this.jobs.running.keys()],
       recording: this.session.snapshot.phase !== 'idle',
       configured,
+      researchConfigured,
       guidance: this.readGuidance?.(),
     };
   };
 
   create = (value) => ({ id: this.store.create(value) });
+
+  startResearch = (value) => {
+    const id = this.store.createResearch(value);
+    this.jobs.research(id);
+    return { id };
+  };
+
+  research = (value) => {
+    this.available(value?.projectId);
+    if (value.website !== undefined) {
+      this.store.setWebsite(value.projectId, value.website);
+    }
+    this.jobs.research(value.projectId);
+  };
+
+  researchDraft = (value) => ({ content: researchMarkdown(this.store.get(value?.projectId)) });
+
+  researchSource = async (value) => {
+    if (!Number.isInteger(value?.index) || value.index < 0) {
+      throw new Error('请选择有效的公开来源。');
+    }
+    const source = this.store.get(value.projectId).background?.sources[value.index];
+    if (!source) {
+      throw new Error('来源已不可用，请刷新后重试。');
+    }
+    await shell.openExternal(publicUrl(source.url));
+  };
 
   select = (value) => {
     if (this.session.snapshot.phase !== 'idle') {

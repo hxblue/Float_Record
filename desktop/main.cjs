@@ -71,7 +71,9 @@ const presales = new PresalesPanel({
     smokeTest &&
     (process.argv.includes('--presales-smoke') || process.argv.includes('--guidance-smoke'))
       ? require('../tests/smoke/presales.cjs').services()
-      : undefined,
+      : smokeTest && process.argv.includes('--research-smoke')
+        ? require('../tests/smoke/research.cjs').services()
+        : undefined,
 });
 const guidanceWindow = new GuidanceWindow({ session, transport: windowTransport, smokeTest });
 guidanceWindow.projectTrusted = presales.trusted;

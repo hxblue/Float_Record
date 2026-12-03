@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 let state = { projects: [], busy: [], binding: null };
 let selected = null;
 let creating = false;
+let researching = false;
 let editingVersion = null;
 let version = 'latest';
 let refreshPending = false;
@@ -16,6 +17,18 @@ const draft = () =>
   version === 'latest'
     ? project()?.documents.at(-1)
     : project()?.documents.find((item) => item.version === Number(version));
+const researchView = new window.ResearchView({
+  api,
+  notice,
+  refresh,
+  selected: () => selected,
+  showProject: select,
+  openDraft: (content) => {
+    edit();
+    $('documentContent').value = [$('documentContent').value, content].filter(Boolean).join('\n\n');
+    $('documentForm').scrollIntoView({ block: 'start' });
+  },
+});
 
 function notice(message = '') {
   $('notice').textContent = message;
@@ -71,6 +84,7 @@ function select(id) {
   }
   selected = id;
   creating = false;
+  researching = false;
   editingVersion = null;
   version = 'latest';
   $('kind').value = state.binding?.projectId === id ? state.binding.kind : 'unknown';
@@ -89,12 +103,16 @@ function renderList() {
   }
   const active = state.projects.find((item) => item.id === state.binding?.projectId);
   $('bindingStatus').textContent = active ? `后续录音关联：${active.name}` : '后续录音未关联项目';
-  $('serviceStatus').textContent = state.configured
-    ? '处理服务已配置。'
-    : '处理服务未配置完整；录音仍会保留，可配置后继续处理。';
+  $('serviceStatus').textContent =
+    (state.researchConfigured ? '企业调研服务已配置。' : '企业调研需配置百炼密钥。') +
+    (state.configured
+      ? '录音和文档处理服务已配置。'
+      : '录音和文档处理服务未配置完整；录音仍会保留。');
   $('createForm').hidden = !creating;
-  $('project').hidden = creating || !project();
-  $('empty').hidden = creating || !!project();
+  const showResearch = researching || (!creating && !state.projects.length);
+  $('companyResearchForm').hidden = !showResearch;
+  $('project').hidden = creating || showResearch || !project();
+  $('empty').hidden = creating || showResearch || !!project();
 }
 
 function render() {
@@ -110,7 +128,8 @@ function render() {
   $('projectNumber').textContent = current.number;
   $('projectName').textContent = current.name;
   $('projectCompany').textContent =
-    `${current.company} · 销售 ${current.owner} · 售前 ${current.engineer || '未填写'}`;
+    `${current.company} · 销售 ${current.owner || '未填写'} · 售前 ${current.engineer || '未填写'}`;
+  researchView.render(current, state, editingVersion !== null);
   $('bind').disabled = $('unbind').disabled = state.recording || !!state.warning;
   $('guidanceEnabled').disabled = state.recording || !!state.warning || !current.documents.length;
   const reference = current.documents.at(-1);
@@ -203,9 +222,20 @@ function installForms() {
 }
 
 function install() {
+  researchView.install();
+  $('newResearch').addEventListener('click', () => {
+    researching = true;
+    creating = false;
+    render();
+  });
+  $('cancelResearchForm').addEventListener('click', () => {
+    researching = false;
+    render();
+  });
   $('close').addEventListener('click', () => api.hideProjects());
   $('refresh').addEventListener('click', refresh);
   $('newProject').addEventListener('click', () => {
+    researching = false;
     creating = true;
     render();
   });

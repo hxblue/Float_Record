@@ -1,6 +1,10 @@
 'use strict';
 
 const PROJECT_CHANNELS = Object.freeze({
+  startCompanyResearch: 'float:start-company-research',
+  researchProject: 'float:research-project',
+  openResearchSource: 'float:open-research-source',
+  researchDraft: 'float:research-draft',
   startGuidance: 'float:start-guidance',
   guidanceAudio: 'float:guidance-audio',
   endGuidance: 'float:end-guidance',

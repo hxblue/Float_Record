@@ -19,6 +19,7 @@
     "desktop:audio-smoke": "node desktop/launch.cjs --smoke-test --audio-smoke",
     "desktop:presales-smoke": "node desktop/launch.cjs --smoke-test --audio-smoke --presales-smoke",
     "desktop:guidance-smoke": "node desktop/launch.cjs --smoke-test --audio-smoke --guidance-smoke",
+    "desktop:research-smoke": "node desktop/launch.cjs --smoke-test --research-smoke",
     "desktop:visual-smoke": "node desktop/launch.cjs --smoke-test --audio-smoke --visual-check",
     "desktop:handoff-smoke": "node desktop/launch.cjs --smoke-test --audio-smoke --handoff-smoke",
     "desktop:instance-smoke": "node tests/desktop-instance-smoke.cjs"

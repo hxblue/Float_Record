@@ -10,6 +10,7 @@
     <title>Float Record · 售前项目</title>
     <link rel="stylesheet" href="presales.css" />
     <script src="presales-view.js" defer></script>
+    <script src="research-view.js" defer></script>
     <script src="presales.js" defer></script>
   </head>
   <body>
@@ -29,13 +30,14 @@
           <h2>项目档案</h2>
           <button id="newProject" type="button">新建</button>
         </div>
+        <button id="newResearch" class="primary" type="button">从公司名称开始调研</button>
         <div id="projectList"></div>
         <p class="hint" id="bindingStatus">后续录音未关联项目</p>
         <details class="service-help">
           <summary>处理服务</summary>
           <p id="serviceStatus"></p>
           <p>
-            语音识别使用百炼；文档整理沿用任务稿的服务配置。首次使用需配置 DASHSCOPE_API_KEY，以及
+            企业联网调研只需配置百炼 DASHSCOPE_API_KEY。录音识别也使用百炼；文档整理与通话提示还需
             DEEPSEEK_API_KEY 或已有公司中转站。
           </p>
           <p>压缩录音转换需要 FFmpeg，可配置 FLOAT_RECORD_FFMPEG。配置方法见项目使用指南。</p>
@@ -56,9 +58,44 @@
             <label>客户公司全称<input name="company" required maxlength="200" /></label>
             <label>销售负责人<input name="owner" required maxlength="100" /></label>
             <label>售前工程师<input name="engineer" maxlength="100" /></label>
+            <label
+              >客户官网（可选）<input
+                name="website"
+                type="url"
+                maxlength="600"
+                placeholder="https://"
+            /></label>
           </div>
           <button class="primary" type="submit">建立档案</button>
           <button id="cancelCreate" type="button">取消</button>
+        </form>
+        <form id="companyResearchForm" hidden>
+          <small>会前准备 / 企业公开资料</small>
+          <h2>从公司名称开始调研</h2>
+          <p class="hint">
+            只知道公司名称也可以开始。结果会保存为项目档案，后续继续补文档、关联录音和查看通话提示。
+          </p>
+          <div class="form-grid">
+            <label
+              >公司名称<input
+                name="company"
+                required
+                maxlength="200"
+                placeholder="尽量填写公司全称"
+            /></label>
+            <label
+              >官网（可选，辅助区分同名公司）<input
+                name="website"
+                type="url"
+                maxlength="600"
+                placeholder="https://"
+            /></label>
+          </div>
+          <button id="startCompanyResearch" class="primary" type="submit">开始联网调研</button>
+          <button id="cancelResearchForm" type="button">返回项目</button>
+          <p class="hint">
+            将公司名称和可选官网发送至百炼公开搜索。无需先填写项目编号、负责人或导入录音。
+          </p>
         </form>
         <p id="empty">新建项目后，可将悬浮窗录音关联到这里，持续补充沟通记录和项目文档。</p>
         <article id="project" hidden>
@@ -70,6 +107,28 @@
             </div>
             <span class="draft-tag">项目文档草稿</span>
           </div>
+          <section aria-label="会前企业背景">
+            <div class="section-heading">
+              <h3>会前企业背景</h3>
+              <button id="researchProject" type="button">联网调研</button>
+            </div>
+            <label class="research-website"
+              >官网（可选，辅助核实企业主体）<input
+                id="researchWebsite"
+                type="url"
+                maxlength="600"
+                placeholder="https://"
+            /></label>
+            <div class="research-tools">
+              <button id="stopResearch" type="button" hidden>停止调研</button
+              ><button id="useResearchDraft" type="button" disabled>放入文档编辑器</button
+              ><small id="researchStatus" role="status"></small>
+            </div>
+            <div id="researchBackground"></div>
+            <p class="hint">
+              公开资料草稿需核实企业主体和时效，不代表客户已确认需求。放入编辑器核对保存后，可用作文档沟通提示的参考。
+            </p>
+          </section>
           <section class="binding">
             <label
               >资料类型<select id="kind">

@@ -6,6 +6,7 @@ const dictation = require('./dictation.cjs');
 const guidanceSmoke = require('./guidance.cjs');
 const inputSmoke = require('./input.cjs');
 const presalesSmoke = require('./presales.cjs');
+const researchSmoke = require('./research.cjs');
 
 async function run({
   input,
@@ -32,6 +33,9 @@ async function run({
     return;
   }
   await smoke.runSmoke();
+  if (process.argv.includes('--research-smoke')) {
+    await researchSmoke.check({ session, presales, waitFor: smoke.waitFor });
+  }
   if (audioSmoke && process.argv.includes('--guidance-smoke')) {
     await guidanceSmoke.check({ session, presales, guidance, waitFor: smoke.waitFor });
   }

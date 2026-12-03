@@ -29,6 +29,10 @@ function subscribe(channel, callback) {
 }
 const api = {
   role,
+  startCompanyResearch: (value) => ipcRenderer.invoke(CHANNELS.startCompanyResearch, value),
+  researchProject: (value) => ipcRenderer.invoke(CHANNELS.researchProject, value),
+  openResearchSource: (value) => ipcRenderer.invoke(CHANNELS.openResearchSource, value),
+  researchDraft: (value) => ipcRenderer.invoke(CHANNELS.researchDraft, value),
   startGuidance: (id) => ipcRenderer.invoke(CHANNELS.startGuidance, id),
   guidanceAudio: (value) => ipcRenderer.send(CHANNELS.guidanceAudio, value),
   endGuidance: (value) => ipcRenderer.invoke(CHANNELS.endGuidance, value),
@@ -85,6 +89,10 @@ const api = {
 // Check required fields before exposing any capability. The actual table has
 // one source in shared/contracts.js and is supplied by the sandboxed window.
 for (const key of [
+  'startCompanyResearch',
+  'researchProject',
+  'openResearchSource',
+  'researchDraft',
   'startGuidance',
   'guidanceAudio',
   'endGuidance',

@@ -6,8 +6,9 @@ const { PROJECT_PHASES } = require('../../shared/contracts.js');
 
 const { archiveRecording, originalPath, recordingFolder } = require('./archive.cjs');
 const { prepareRecording } = require('./audio.cjs');
-const { serviceConfiguration, transcribeChunk } = require('./cloud.cjs');
+const { researchKey, serviceConfiguration, transcribeChunk } = require('./cloud.cjs');
 const { reviseDocument } = require('./document.cjs');
+const { researchCompany } = require('./research.cjs');
 
 // One job owns each project. IDs and classification are immutable job inputs;
 // cancellation is checked after every await, before committing a late result.
@@ -20,6 +21,8 @@ class ProjectJobs {
       transcribe: transcribeChunk,
       revise: reviseDocument,
       configuration: serviceConfiguration,
+      research: researchCompany,
+      researchKey,
       ...services,
     };
     this.running = new Map();
@@ -186,6 +189,33 @@ class ProjectJobs {
     this.store.progress(projectId, recordingId, { status: PROJECT_PHASES.QUEUED, error: '' });
     this.blocked.delete(recordingId);
     this.pump(projectId);
+  }
+
+  research(projectId) {
+    this.store.get(projectId);
+    return this.launch(projectId, async (signal) => {
+      try {
+        this.store.commit(projectId, (project) => {
+          project.research = { status: PROJECT_PHASES.PREPARING, error: '' };
+        });
+        this.notify();
+        const result = await this.services.research(
+          this.store.get(projectId),
+          this.services.researchKey(),
+          signal,
+        );
+        signal.throwIfAborted();
+        this.store.saveResearch(projectId, result);
+      } catch (error) {
+        this.store.commit(projectId, (project) => {
+          project.research = {
+            status: signal.aborted ? PROJECT_PHASES.CANCELLED : PROJECT_PHASES.FAILED,
+            error: signal.aborted ? '已停止调研，档案和上次结果已保留。' : error.message,
+          };
+        });
+        throw error;
+      }
+    });
   }
 
   cancel(projectId) {

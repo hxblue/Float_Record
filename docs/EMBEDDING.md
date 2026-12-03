@@ -2,6 +2,16 @@
 
 ## 售前项目内部契约
 
+### 从公司名称开始企业调研
+
+`startCompanyResearch({company,website?})` 仅允许售前主 frame，名称必填、官网可选。它建立独立调研档案并生成唯一项目编号，不要求预先提供销售负责人、录音或沟通记录，不改变当前录音关联。`researchProject({projectId,website?})` 对已有项目重新调研，与该项目其他后台作业共用单写者锁。两者仅将企业名称、官网和项目名发送给百炼公开搜索，不发送录音、项目文档或其他服务的密钥。
+
+企业调研只需要百炼密钥，独立于文档整理配置。成功结果必须包含公开背景正文与有效 HTTP(S) 来源，保存检索时间；无来源、取消、网络或格式失败不覆盖上次成功结果。未完成作业重启后标记中断，手动重试，不自动重新请求。`openResearchSource({projectId,index})` 仅从已保存来源中解析链接、再次校验后交给系统浏览器，页面不能指定任意打开目标。
+
+背景独立存入 `project.background` 和 `project.research` 状态，不自动成为客户需求或客户确认。用户可将调研结果放入文档编辑器，核对后按已有人工稿接口保存新版本，原有版本仍保留。正文、来源标题均作为纯文本渲染。
+
+`researchDraft({projectId})` 返回已保存背景生成的 `{ok:true,content}`，只供编辑器预填，不直接提交文档。调研状态复用 `PROJECT_PHASES`：preparing → done/failed/cancelled；重试从 preparing 重入，后台项目作业结束后才释放锁。持久化背景读取时校验正文、时间、来源结构和 HTTP(S) 网址；损坏档案沿用禁止覆盖策略。
+
 ### 通话中的文档提示
 
 项目关联新增可选 `guidance`，默认关闭，开启前必须有已保存的项目文档。普通录音开始时冻结项目、文档版本和内容；浏览项目或编辑文档不改变当前通话依据，下一次录音读取新版本。提示是建议，不是客户确认或文档修订，不自动回填输入框。
@@ -15,7 +25,7 @@
 同一 main 进程持有售前窗口、项目档案及后台作业，不启动第二个 Electron 应用。原窗口、采集、输入框回填、Codex 任务与 DSH outbox 契约保持兼容。售前窗口仅通过受信 preload 的具体方法访问主进程，不获得 Node、任意 channel 或文件路径能力。
 
 - `openProjects()` 只允许 float/settings 主 frame。其他项目操作只允许售前窗口的主 frame，并核对本地页面 URL。新增 channel 集中在 `shared/contracts.js`，注册集中在 `desktop/ipc-router.cjs`。
-- `projectLibrary()` 返回 `{ok,version,projects,binding,warning,busy,recording,configured}`，不包含服务密钥。读取不产生变更广播，避免刷新反馈循环。其他操作返回 `{ok:true,...}` 或 `{ok:false,code,error}`；取消文件选择返回 `canceled:true`。
+- `projectLibrary()` 返回 `{ok,version,projects,binding,warning,busy,recording,configured,researchConfigured,guidance}`，不包含服务密钥。`configured` 表示录音/文档服务配置，`researchConfigured` 独立表示企业调研密钥是否可用。读取不产生变更广播，避免刷新反馈循环。其他操作返回 `{ok:true,...}` 或 `{ok:false,code,error}`；取消文件选择返回 `canceled:true`。
 - `createProject` 建立唯一编号档案。`selectProject({projectId,kind})` 显式启用后续普通会议录音的项目处理，`null` 解除关联，kind 为 unknown/customer/internal；非 idle 拒绝修改。开始时冻结绑定，输入框/任务 dictation 不绑定售前。浏览工作台项目不更改实际录音关联。
 - `storeRecording` 成功保存、sync/close 后，以不可变绑定和原录音 ID 创建独立项目副本，再排队。结果可附加 `project:{status,projectId?,error?}`，不改变原有 `ok/handoff` 含义。项目归档或处理失败不能将已保存录音报告为保存失败。没有项目绑定时不上传音频。
 - `importProjectRecording` 通过宿主文件选择器取路径。页面仅传项目和类型，不能提交任意源路径。`openProjectRecording` 仅根据已归档 ID 打开派生的原录音路径。项目副本与会话缓存分别持有，删除缓存不影响项目副本。

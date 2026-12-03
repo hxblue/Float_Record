@@ -28,6 +28,10 @@ function serviceConfiguration() {
   return { cloud: organizerConfig(env), asrKey: userVariable('DASHSCOPE_API_KEY')?.trim() };
 }
 
+function researchKey() {
+  return userVariable('DASHSCOPE_API_KEY')?.trim();
+}
+
 async function requestJson(messages, config, cancelSignal, request = fetch) {
   const response = await request(config.endpoint, {
     method: 'POST',
@@ -94,4 +98,4 @@ async function transcribeChunk(filename, apiKey, signal, request = fetch) {
   return choice.message.content;
 }
 
-module.exports = { serviceConfiguration, requestJson, transcribeChunk };
+module.exports = { serviceConfiguration, researchKey, requestJson, transcribeChunk };

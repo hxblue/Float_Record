@@ -125,6 +125,40 @@ small,
   font-size: 12px;
   line-height: 1.7;
 }
+#newResearch {
+  width: 100%;
+  margin: 2px 0 8px;
+}
+.research-website {
+  display: flex;
+  margin: 12px 0;
+}
+.research-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.research-summary {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+  font-size: 14px;
+}
+#researchBackground ol {
+  padding-left: 22px;
+}
+#researchBackground li {
+  margin: 10px 0;
+}
+#researchBackground li button {
+  text-align: left;
+}
+#researchBackground li small {
+  display: block;
+  overflow-wrap: anywhere;
+}
 .guidance-option {
   display: flex;
   flex-direction: row;

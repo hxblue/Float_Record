@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { PROJECT_PHASES } = require('../../shared/contracts.js');
+const { publicUrl, validateResearch } = require('./research.cjs');
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const KINDS = ['unknown', 'customer', 'internal'];
@@ -40,6 +41,13 @@ function validateArchive(value) {
       throw new Error('售前档案不完整，原文件已保留。');
     }
     validateRecords(project);
+    validateResearch(project);
+    if (project.research && !FINISHED.includes(project.research.status)) {
+      project.research = {
+        status: PROJECT_PHASES.FAILED,
+        error: '上次企业调研被中断，旧结果已保留，可重新调研。',
+      };
+    }
     for (const recording of project.recordings) {
       if (!UUID.test(recording.id)) {
         throw new Error('录音编号无效，原文件已保留。');
@@ -132,7 +140,7 @@ class ProjectStore {
     return result;
   }
 
-  create(value) {
+  create(value, isResearch = false) {
     return this.commit(null, (_project, next) => {
       const number = text(value?.number, 60);
       if (
@@ -146,8 +154,9 @@ class ProjectStore {
         number,
         name: text(value.name),
         company: text(value.company),
-        owner: text(value.owner, 100),
+        owner: isResearch ? '' : text(value.owner, 100),
         engineer: value.engineer ? text(value.engineer, 100) : '',
+        website: publicUrl(value.website, true),
         notes: [],
         recordings: [],
         documents: [],
@@ -158,6 +167,45 @@ class ProjectStore {
       };
       next.projects.unshift(project);
       return project.id;
+    });
+  }
+
+  createResearch(value) {
+    const company = text(value?.company);
+    return this.create(
+      {
+        company,
+        name: (company + ' · 企业调研').slice(0, 200),
+        number: 'RESEARCH-' + randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(),
+        website: value.website,
+      },
+      true,
+    );
+  }
+
+  saveResearch(id, result) {
+    this.commit(id, (project) => {
+      if (!Array.isArray(result.sources) || !result.sources.length || result.sources.length > 30) {
+        throw new Error('调研缺少有效来源，旧结果已保留。');
+      }
+      project.background = {
+        summary: text(result.summary, 16000),
+        sources: result.sources.map((source) => ({
+          title: text(source.title),
+          url: publicUrl(source.url),
+        })),
+        retrievedAt: new Date().toISOString(),
+        company: project.company,
+        website: project.website || '',
+      };
+      project.research = { status: PROJECT_PHASES.DONE, error: '' };
+    });
+  }
+
+  setWebsite(id, value) {
+    const website = publicUrl(value, true);
+    this.commit(id, (project) => {
+      project.website = website;
     });
   }
 
