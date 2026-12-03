@@ -23,7 +23,9 @@ function validateArchive(value) {
   }
   if (
     value.binding &&
-    (!UUID.test(value.binding.projectId) || !KINDS.includes(value.binding.kind))
+    (!UUID.test(value.binding.projectId) ||
+      !KINDS.includes(value.binding.kind) ||
+      (value.binding.guidance !== undefined && typeof value.binding.guidance !== 'boolean'))
   ) {
     throw new Error('项目关联无效，原文件已保留。');
   }
@@ -47,6 +49,9 @@ function validateArchive(value) {
         recording.error = '上次处理被中断，请点击继续处理。';
       }
     }
+  }
+  if (value.binding && !value.projects.some((project) => project.id === value.binding.projectId)) {
+    throw new Error('已关联的项目不存在，原档案已保留。');
   }
   return value;
 }
@@ -157,14 +162,22 @@ class ProjectStore {
   }
 
   bind(value) {
+    if (value?.guidance !== undefined && typeof value.guidance !== 'boolean') {
+      throw new Error('沟通提示选项无效。');
+    }
     if (value !== null && (!UUID.test(value?.projectId) || !KINDS.includes(value.kind))) {
       throw new Error('请选择项目和有效的资料类型。');
     }
     if (value) {
-      this.get(value.projectId);
+      const project = this.get(value.projectId);
+      if (value.guidance && !project.documents.at(-1)?.content) {
+        throw new Error('请先填写并保存项目参考文档，再启用沟通提示。');
+      }
     }
     this.commit(null, (_project, next) => {
-      next.binding = value ? { projectId: value.projectId, kind: value.kind } : null;
+      next.binding = value
+        ? { projectId: value.projectId, kind: value.kind, guidance: value.guidance === true }
+        : null;
     });
   }
 

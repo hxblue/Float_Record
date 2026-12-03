@@ -1,6 +1,11 @@
 'use strict';
 
 const PROJECT_CHANNELS = Object.freeze({
+  startGuidance: 'float:start-guidance',
+  guidanceAudio: 'float:guidance-audio',
+  endGuidance: 'float:end-guidance',
+  guidanceState: 'float:guidance-state',
+  guidance: 'float:guidance',
   openProjects: 'float:open-projects',
   openProjectRecording: 'float:open-project-recording',
   hideProjects: 'float:hide-projects',
@@ -28,6 +33,16 @@ const PROJECT_PHASES = Object.freeze({
 });
 
 const SOURCE_LABELS = Object.freeze({ mic: '外部音源', system: '内部音源', all: '全部音源' });
+const PHASES = Object.freeze(['idle', 'starting', 'recording', 'paused', 'stopping']);
+const GUIDANCE_PHASES = Object.freeze({
+  CONNECTING: 'connecting',
+  LISTENING: 'listening',
+  PAUSED: 'paused',
+  ENDED: 'ended',
+  UNAVAILABLE: 'unavailable',
+  WAITING: 'waiting',
+  THINKING: 'thinking',
+});
 
 const FloatContracts = (() => {
   /**
@@ -37,7 +52,6 @@ const FloatContracts = (() => {
    * These legacy shapes are retained. See docs/EMBEDDING.md for field meanings.
    * The persistent DSH manifest is a separate versioned public file protocol.
    */
-  const PHASES = Object.freeze(['idle', 'starting', 'recording', 'paused', 'stopping']);
   const SOURCES = Object.freeze(['mic', 'system', 'all']);
   const FORMATS = Object.freeze(['webm', 'wav', 'ogg', 'm4a']);
   const CHANNELS = Object.freeze({
@@ -99,6 +113,7 @@ const FloatContracts = (() => {
   }
 
   return Object.freeze({
+    GUIDANCE_PHASES,
     PROJECT_PHASES,
     PHASES,
     SOURCES,

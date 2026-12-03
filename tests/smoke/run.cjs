@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 
 const dictation = require('./dictation.cjs');
+const guidanceSmoke = require('./guidance.cjs');
 const inputSmoke = require('./input.cjs');
 const presalesSmoke = require('./presales.cjs');
 
@@ -16,6 +17,7 @@ async function run({
   audioSmoke,
   presales,
   store,
+  guidance,
 }) {
   if (audioSmoke && process.argv.includes('--input-smoke')) {
     await inputSmoke.check({
@@ -30,6 +32,9 @@ async function run({
     return;
   }
   await smoke.runSmoke();
+  if (audioSmoke && process.argv.includes('--guidance-smoke')) {
+    await guidanceSmoke.check({ session, presales, guidance, waitFor: smoke.waitFor });
+  }
   if (audioSmoke && process.argv.includes('--presales-smoke')) {
     await presalesSmoke.check({ session, presales, store, waitFor: smoke.waitFor });
   }

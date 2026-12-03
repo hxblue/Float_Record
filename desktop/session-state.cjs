@@ -10,6 +10,7 @@ function createDesktopSession() {
     settings: null,
     tasks: null,
     projects: null,
+    guidance: null,
     poll: null,
     smokeTimeout: null,
     ignoring: true,

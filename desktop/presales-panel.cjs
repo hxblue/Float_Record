@@ -71,6 +71,7 @@ class PresalesPanel {
       busy: [...this.jobs.running.keys()],
       recording: this.session.snapshot.phase !== 'idle',
       configured,
+      guidance: this.readGuidance?.(),
     };
   };
 

@@ -99,4 +99,30 @@ function documentVersion(draft, host, evidenceHost) {
   }
 }
 
-window.PresalesView = { element, recordings, notes, documentVersion };
+function renderGuidance(value, projectId) {
+  const $ = (id) => document.getElementById(id);
+  const statuses = {
+    connecting: '连接中',
+    listening: '正在听取',
+    paused: '已暂停',
+    ended: '已结束',
+    unavailable: '提示不可用',
+  };
+  if (!value || value.projectId !== projectId) {
+    $('guideStatus').textContent = '尚未开启';
+    $('guideHint').textContent = '保存项目文档并启用通话提示后，在交流中给出追问建议。';
+    $('guideQuote').textContent = $('guideError').textContent = '';
+    return;
+  }
+  $('guideStatus').textContent =
+    `参考 V${value.documentVersion} · ${value.hintStatus === 'thinking' ? '正在生成建议' : statuses[value.status]}`;
+  $('guideHint').textContent = value.hint || '正在听取当前音源，确认一句后给出建议。';
+  $('guideQuote').textContent = value.quote ? '文档依据：' + value.quote : '';
+  $('guideError').textContent =
+    value.error ||
+    (value.hintStatus === 'unavailable'
+      ? '模型或文档依据暂不可用，录音继续。'
+      : '建议需核对，不代表客户确认。');
+}
+
+window.PresalesView = { element, recordings, notes, documentVersion, renderGuidance };

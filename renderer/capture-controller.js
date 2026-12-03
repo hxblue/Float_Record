@@ -5,6 +5,7 @@ window.FloatRecord.CaptureController = class CaptureController {
   constructor({
     $,
     dictation,
+    guidance,
     animateWaveform,
     audioCodec,
     bars,
@@ -18,6 +19,7 @@ window.FloatRecord.CaptureController = class CaptureController {
   }) {
     this.$ = $;
     this.dictation = dictation;
+    this.guidance = guidance;
     this.animateWaveform = animateWaveform;
     this.audioCodec = audioCodec;
     this.bars = bars;
@@ -31,6 +33,7 @@ window.FloatRecord.CaptureController = class CaptureController {
   }
 
   cleanupCapture = () => {
+    this.guidance?.seal();
     cancelAnimationFrame(this.state.animation);
     this.state.animation = null;
     this.state.streams.forEach((stream) => stream.getTracks().forEach((track) => track.stop()));
@@ -162,6 +165,12 @@ window.FloatRecord.CaptureController = class CaptureController {
   };
 
   async openCapture(request, task, inputId) {
+    if (!task && this.guidance?.available) {
+      await this.guidance.open();
+      if (request !== this.state.request || this.state.closed) {
+        throw new DOMException('已取消', 'AbortError');
+      }
+    }
     if (inputId) {
       // Acquire the mic while ASR connects. The main process buffers these first PCM frames.
       let failure;
@@ -212,6 +221,8 @@ window.FloatRecord.CaptureController = class CaptureController {
       this.$('sourceCaption').textContent = this.labels[this.state.recordingSource];
       if (task) {
         this.dictation.attach();
+      } else {
+        this.guidance?.attach(stream);
       }
       recorder.start(250);
       this.setPhase('recording');
@@ -239,6 +250,7 @@ window.FloatRecord.CaptureController = class CaptureController {
       return this.startRecording();
     }
     if (this.state.phase === 'recording') {
+      this.guidance?.seal('paused');
       if (this.state.purpose === 'dictation') {
         this.dictation.seal();
       }
@@ -256,6 +268,7 @@ window.FloatRecord.CaptureController = class CaptureController {
         return this.resuming;
       }
       this.state.recorder.resume();
+      this.guidance?.resume(this.state.recorder.stream);
       this.setPhase('recording');
       this.startTimer();
       this.animateWaveform();
@@ -296,6 +309,7 @@ window.FloatRecord.CaptureController = class CaptureController {
       return;
     }
     this.freezeTimer();
+    this.guidance?.seal();
     this.setPhase('stopping');
     cancelAnimationFrame(this.state.animation);
     if (this.state.recorder.state !== 'inactive') {

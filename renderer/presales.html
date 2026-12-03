@@ -80,9 +80,25 @@
             >
             <button id="bind" class="primary" type="button">关联后续录音</button>
             <button id="unbind" type="button">解除关联</button>
+            <label class="guidance-option"
+              ><input id="guidanceEnabled" type="checkbox" />通话中依据项目文档给出沟通提示</label
+            >
+            <p class="hint" id="guidanceReference">请先填写并保存参考文档。</p>
+            <p class="hint">
+              开启提示会将当前音源实时发送到百炼，并将谈话与文档节选交给文字模型生成建议。通话双方都需纳入时请在录音设置选择“全部音源”；只选麦克风可能听不到对方。
+            </p>
             <p class="hint">
               关联后，后续会议录音保存成功时会自动发送到百炼转写，并将文字交给已配置的模型更新文档。当前录音的项目与类型不会随浏览项目改变。内部讨论和类型未知的内容需核对归属。
             </p>
+          </section>
+          <section aria-label="通话沟通提示">
+            <div class="section-heading">
+              <h3>沟通提示</h3>
+              <small id="guideStatus">尚未开启</small>
+            </div>
+            <p id="guideHint">保存项目文档并启用通话提示后，在交流中给出追问建议。</p>
+            <blockquote id="guideQuote"></blockquote>
+            <p id="guideError" class="hint"></p>
           </section>
           <section>
             <div class="section-heading">

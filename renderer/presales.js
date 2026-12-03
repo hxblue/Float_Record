@@ -51,6 +51,7 @@ async function refresh() {
     if (!selected) {
       selected = state.binding?.projectId || state.projects[0]?.id;
       $('kind').value = state.binding?.kind || 'unknown';
+      $('guidanceEnabled').checked = state.binding?.guidance === true;
     }
     render();
   } catch (error) {
@@ -73,6 +74,7 @@ function select(id) {
   editingVersion = null;
   version = 'latest';
   $('kind').value = state.binding?.projectId === id ? state.binding.kind : 'unknown';
+  $('guidanceEnabled').checked = state.binding?.projectId === id && state.binding.guidance === true;
   render();
 }
 
@@ -110,6 +112,11 @@ function render() {
   $('projectCompany').textContent =
     `${current.company} · 销售 ${current.owner} · 售前 ${current.engineer || '未填写'}`;
   $('bind').disabled = $('unbind').disabled = state.recording || !!state.warning;
+  $('guidanceEnabled').disabled = state.recording || !!state.warning || !current.documents.length;
+  const reference = current.documents.at(-1);
+  $('guidanceReference').textContent = reference
+    ? `下次通话参考：${reference.title} · V${reference.version}；录音开始时固定版本。`
+    : '请先填写并保存参考文档，再启用通话提示。';
   $('bind').textContent = state.binding?.projectId === selected ? '更新关联与类型' : '关联后续录音';
   for (const id of ['updateDocument', 'editDocument']) {
     $(id).disabled = busy || !!state.warning;
@@ -125,6 +132,7 @@ function render() {
   });
   view.notes(current, $('notes'));
   renderVersions(current);
+  view.renderGuidance(state.guidance, selected);
 }
 
 function renderVersions(current) {
@@ -206,7 +214,11 @@ function install() {
     render();
   });
   $('bind').addEventListener('click', () =>
-    action('selectProject', { projectId: selected, kind: $('kind').value }).then(refresh),
+    action('selectProject', {
+      projectId: selected,
+      kind: $('kind').value,
+      guidance: $('guidanceEnabled').checked,
+    }).then(refresh),
   );
   $('unbind').addEventListener('click', () => action('selectProject', null).then(refresh));
   $('import').addEventListener('click', () =>
@@ -232,7 +244,12 @@ function install() {
   });
   installForms();
   const unsubscribe = api.onProjectsChanged(refresh);
+  const stopGuidance = api.onGuidance((value) => {
+    state.guidance = value;
+    view.renderGuidance(value, selected);
+  });
   window.addEventListener('beforeunload', unsubscribe, { once: true });
+  window.addEventListener('beforeunload', stopGuidance, { once: true });
   refresh();
 }
 install();

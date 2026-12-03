@@ -125,6 +125,21 @@ small,
   font-size: 12px;
   line-height: 1.7;
 }
+.guidance-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.guidance-option input {
+  width: 16px;
+  height: 16px;
+}
+#guideHint {
+  line-height: 1.8;
+  font-weight: 600;
+}
 .hint {
   margin-top: 10px;
 }

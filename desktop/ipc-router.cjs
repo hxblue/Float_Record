@@ -12,7 +12,13 @@ function registerIPC({
   dictation,
   input,
   presales,
+  guidance,
+  guidanceWindow,
 }) {
+  ipcMain.handle(CHANNELS.startGuidance, guidance.open);
+  ipcMain.on(CHANNELS.guidanceAudio, guidance.pcm);
+  ipcMain.handle(CHANNELS.endGuidance, guidance.end);
+  ipcMain.handle(CHANNELS.guidanceState, guidanceWindow.read);
   ipcMain.handle(CHANNELS.openProjects, presales.open);
   for (const [channel, run] of [
     ['hideProjects', presales.hide],

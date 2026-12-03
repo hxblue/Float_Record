@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Float Record · 沟通提示</title>
+    <link rel="stylesheet" href="guidance.css" />
+    <script src="guidance.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <strong>沟通提示</strong><span id="document"></span
+      ><span id="status" role="status">准备提示</span>
+    </header>
+    <p id="hint">说完一句后，根据项目文档给出沟通建议。</p>
+    <blockquote id="quote"></blockquote>
+    <small id="error">建议需核对，不代表客户确认；浮层不抢焦点。</small>
+  </body>
+</html>

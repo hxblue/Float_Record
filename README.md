@@ -40,6 +40,8 @@ Windows 桌面版可在右下角录音设置启用 **输入框口述**，用鼠�
 
 桌面录音完成后自动写入配置的存储目录，默认 `app.getPath('userData')/recordings`；文件页支持多选/全选/反选、批量下载与删除、打开缓存和下载文件夹。同名下载加序号，删除缓存不影响已下载副本。列表为本次会话；磁盘缓存保留，重启后可从缓存文件夹找回，暂不重建历史列表。缓存失败时保留内存录音供下载，退出前务必导出。
 
+通话中需要沟通建议时，先在项目里保存参考文档，勾选“通话中依据项目文档给出沟通提示”，再关联后续录音。录音期间会在不抢焦点的浮层中给出简短追问和文档依据；参考版本在开始时固定。需要覆盖通话双方时选择“全部音源”。提示失败不停止本地录音，录后文档更新继续保留。[使用方法](docs/USER_GUIDE.md#通话中的文档沟通提示)
+
 ## 开发验证
 
 ```powershell
@@ -47,6 +49,7 @@ npm run quality
 npm run desktop:smoke
 npm run desktop:audio-smoke
 npm run desktop:presales-smoke
+npm run desktop:guidance-smoke
 npm run desktop:instance-smoke
 npm run desktop:handoff-smoke
 ```

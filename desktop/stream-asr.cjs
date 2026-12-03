@@ -113,8 +113,11 @@ class SpeechSegment {
   }
 }
 
-function streamAsr(report, connect = (url, options) => new WebSocket(url, options)) {
-  const key = apiKey();
+function streamAsr(
+  report,
+  connect = (url, options) => new WebSocket(url, options),
+  key = apiKey(),
+) {
   if (!key) {
     throw new Error('请先配置北京地域 DASHSCOPE_API_KEY，再试任务口述');
   }
