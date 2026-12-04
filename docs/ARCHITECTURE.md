@@ -1,6 +1,6 @@
 # Float Record 架构图
 
-两张图对应当前 `codex/integrate-voice-desk` 分支的已实现能力，核对日期为 2026-12-04。
+两张图对应 2026-12-04 整合至 `main` 的已实现能力，原工作分支为 `codex/integrate-voice-desk`。
 白底、深色标题、浅色分层卡片和箭头的视觉组织参考
 [interview-agent](https://github.com/30bef100w/interview-agent) 的系统架构图及流程图；
 图中模块、文字和连线依据本仓库重新绘制。
