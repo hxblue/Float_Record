@@ -102,7 +102,16 @@ async function check({ session, presales, guidance, waitFor }) {
   assert.equal(guidance.snapshot.quote, DOCUMENT);
   const cue = session.guidance.webContents;
   assert.equal(session.guidance.isFocusable(), false);
-  const rendered = await cue.executeJavaScript(`document.getElementById('hint').textContent`);
+  // Main state can arrive before the renderer consumes the IPC update. Wait for
+  // the visible hint, so slow window startup still verifies the real UI result.
+  const rendered = await cue.executeJavaScript(`(async () => {
+    const deadline = Date.now() + 5000;
+    while (document.getElementById('hint').textContent !== ${JSON.stringify(HINT)}) {
+      if (Date.now() > deadline) throw new Error('Guidance hint did not render');
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    return document.getElementById('hint').textContent;
+  })()`);
   assert.equal(rendered, HINT);
   assert.equal((await float.executeJavaScript('window.floatDesktop.guidanceState()')).ok, false);
   await float.executeJavaScript(
