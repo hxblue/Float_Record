@@ -7,6 +7,8 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const { dialog } = require('electron');
+
+const { serviceStore } = require('../../desktop/service-settings.cjs');
 const { answerReview } = require('./task-review.cjs');
 
 async function until(run, expression, timeout = 18000) {
@@ -193,6 +195,26 @@ async function browseWorkspace(run) {
   await run("ui('workspace').click();ui('browseWorkspace').click()");
 }
 
+async function checkOrganizer(run) {
+  assert.equal(
+    serviceStore().summary().hasModelKey,
+    true,
+    'Live organizer smoke requires app service settings in its explicitly selected test profile.',
+  );
+  const body = '嗯，麻烦值班同事吧，把标记 FLOAT-RELAY-DESKTOP-OK 记到值班日志啊。';
+  await run(
+    `ui('addDraft').click(); ui('body').value=${JSON.stringify(body)}; ui('body').dispatchEvent(new Event('input'))`,
+  );
+  await run("ui('organize').onclick()");
+  const edited = await run("ui('body').value");
+  assert.notEqual(edited, body, 'The desktop organizer did not return an edited draft.');
+  assert.match(edited, /FLOAT-RELAY-DESKTOP-OK/);
+  assert.equal(await run("ui('saved').textContent"), '已保存');
+  console.log(
+    'ORGANIZER_SMOKE_OK: desktop button saved an edited draft using app service settings.',
+  );
+}
+
 async function checkTaskPanel(smoke) {
   const { session } = smoke;
   seedDrafts(session.smokeFiles);
@@ -239,6 +261,9 @@ async function checkTaskPanel(smoke) {
     await browseWorkspace(run);
     await until(run, "ui('targetName').textContent==='尚未选择会话'");
     assert.equal(await run("ui('body').value"), selected.body);
+    if (process.argv.includes('--live-organizer')) {
+      await checkOrganizer(run);
+    }
     await run("ui('closePanel').onclick()");
     await float(
       "document.getElementById('taskActivity').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))",

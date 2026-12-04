@@ -9,6 +9,8 @@ function createDesktopSession() {
     edgeShift: 0,
     settings: null,
     tasks: null,
+    projects: null,
+    guidance: null,
     poll: null,
     smokeTimeout: null,
     ignoring: true,

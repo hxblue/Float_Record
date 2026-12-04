@@ -1,24 +1,52 @@
 'use strict';
 
+const { modelConfiguration } = require('./service-settings.cjs');
 const { UUID } = require('./task-drafts.cjs');
 const { publishConfirmed } = require('./task-queue.cjs');
 
-async function organize({ body }, purpose = 'task') {
+function organizerConfig(env) {
+  const base = env.FLOAT_RECORD_ORGANIZER_BASE_URL?.trim();
+  const relayKey = env.FLOAT_RECORD_ORGANIZER_API_KEY?.trim();
+  const model = env.FLOAT_RECORD_ORGANIZER_MODEL?.trim();
+  if (!base && !relayKey && !model) {
+    const key = env.DEEPSEEK_API_KEY?.trim();
+    if (!key) {
+      throw new Error('整理草稿需要 DEEPSEEK_API_KEY');
+    }
+    return {
+      endpoint: 'https://api.deepseek.com/chat/completions',
+      key,
+      model: 'deepseek-flash',
+      provider: 'DeepSeek',
+      thinking: { type: 'disabled' },
+    };
+  }
+  if (!base || !relayKey || !model) {
+    throw new Error('请配置整理草稿的中转站地址、密钥和模型');
+  }
+  const url = URL.parse(base);
+  if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+    throw new Error('整理草稿的中转站地址必须是有效的 HTTPS API 基址');
+  }
+  url.pathname = url.pathname.replace(/\/+$/, '') + '/chat/completions';
+  return { endpoint: url.href, key: relayKey, model, provider: '公司中转站' };
+}
+
+async function organize({ body }, purpose = 'task', { env, request = fetch } = {}) {
   if (typeof body !== 'string' || !body.trim() || body.length > 250000) {
     throw new Error('请先填写草稿正文');
   }
-  const key = process.env.DEEPSEEK_API_KEY;
-  if (!key) {
-    throw new Error('整理草稿需要 DEEPSEEK_API_KEY');
-  }
-  const response = await fetch('https://api.deepseek.com/chat/completions', {
+  const { endpoint, key, model, provider, thinking } = env
+    ? organizerConfig(env)
+    : modelConfiguration();
+  const response = await request(endpoint, {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(90000),
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
     body: JSON.stringify({
-      model: 'deepseek-flash',
-      thinking: { type: 'disabled' },
+      model,
+      thinking,
       temperature: 0,
       messages: [
         {
@@ -33,7 +61,7 @@ async function organize({ body }, purpose = 'task') {
     }),
   });
   if (!response.ok) {
-    throw new Error('整理失败，DeepSeek HTTP ' + response.status);
+    throw new Error(`整理失败，${provider} HTTP ${response.status}`);
   }
   const choice = (await response.json()).choices?.[0];
   const text = choice?.message?.content?.trim();
@@ -130,4 +158,4 @@ class TaskActions {
     }
   }
 }
-module.exports = { TaskActions };
+module.exports = { TaskActions, organizerConfig };

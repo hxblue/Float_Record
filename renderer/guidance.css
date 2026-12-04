@@ -1,0 +1,59 @@
+:root {
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  color: #243b43;
+  background: #e8f1f0;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 13px 18px;
+  border-top: 4px solid #a34f35;
+  height: 100vh;
+  overflow: hidden;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #52717b;
+}
+header strong {
+  font-size: 14px;
+  color: #294952;
+}
+#document {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#status {
+  margin-left: auto;
+}
+#hint {
+  margin: 12px 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#quote {
+  border-left: 3px solid #92a8ae;
+  padding-left: 8px;
+  margin: 0 0 7px;
+  font-size: 12px;
+  line-height: 1.6;
+  max-height: 38px;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+#quote:empty {
+  display: none;
+}
+#error {
+  font-size: 11px;
+  color: #6c7779;
+}

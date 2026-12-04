@@ -157,6 +157,7 @@
         </button>
       </header>
       <nav class="settings-tabs" aria-label="面板内容">
+        <button class="tab" id="openProjectsButton" type="button" hidden>售前项目</button>
         <button class="tab is-selected" id="settingsTab" type="button" aria-pressed="true">
           录音设置
         </button>
@@ -165,6 +166,9 @@
         </button>
       </nav>
       <div class="settings-body" id="preferencesView">
+        <button class="tab" id="openServiceSettingsButton" type="button" hidden>
+          服务配置 · API Key
+        </button>
         <div class="field-heading">
           <h2>捕获范围</h2>
           <span>默认录音来源</span>
@@ -324,6 +328,8 @@
     <script src="renderer/status-view.js"></script>
     <script src="renderer/waveform-view.js"></script>
     <script src="renderer/dictation.js"></script>
+    <script src="renderer/pcm-tap.js"></script>
+    <script src="renderer/guidance-controller.js"></script>
     <script src="renderer/capture-controller.js"></script>
     <script src="renderer/completion-controller.js"></script>
     <script src="renderer/preferences-controller.js"></script>

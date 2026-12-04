@@ -72,6 +72,12 @@ async function runGesture({ editor, other, helper, session, probe, waitFor }, ge
   await editor.webContents.executeJavaScript("document.querySelector('textarea').value='AB'");
   await focus(editor);
   await shellFocus(editor, helper, waitFor);
+  // Windows activation can restore an older caret after focus() prepared it.
+  // Establish and assert the insertion precondition after native focus settles.
+  const selection = await editor.webContents.executeJavaScript(
+    `box.focus();box.setSelectionRange(1,1);[document.activeElement===box,box.selectionStart,box.selectionEnd]`,
+  );
+  assert.deepEqual(selection, [true, 1, 1]);
   helper.command('press');
   if (gesture !== 'hold') {
     await delay(80);

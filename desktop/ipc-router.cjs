@@ -11,7 +11,17 @@ function registerIPC({
   tasks,
   dictation,
   input,
+  presales,
+  guidance,
+  guidanceWindow,
 }) {
+  ipcMain.handle(CHANNELS.startGuidance, guidance.open);
+  ipcMain.on(CHANNELS.guidanceAudio, guidance.pcm);
+  ipcMain.handle(CHANNELS.endGuidance, guidance.end);
+  ipcMain.handle(CHANNELS.guidanceState, guidanceWindow.read);
+  ipcMain.handle(CHANNELS.openProjects, presales.open);
+  ipcMain.handle(CHANNELS.openServiceSettings, presales.openServices);
+  registerProjectIPC(presales);
   ipcMain.handle(CHANNELS.inputShortcut, (event, mode) =>
     input.transport.trusted(event, 'settings')
       ? typeof mode === 'object' && mode !== null
@@ -49,4 +59,29 @@ function registerIPC({
   ipcMain.handle(CHANNELS.storeRecording, recordingHandlers.onStoreRecording);
   ipcMain.handle(CHANNELS.downloadRecords, recordingHandlers.onDownloadRecords);
 }
+function registerProjectIPC(presales) {
+  for (const [channel, run] of [
+    ['readServiceSettings', presales.readServices],
+    ['saveServiceSettings', presales.saveServices],
+    ['startCompanyResearch', presales.startResearch],
+    ['researchProject', presales.research],
+    ['openResearchSource', presales.researchSource],
+    ['researchDraft', presales.researchDraft],
+    ['hideProjects', presales.hide],
+    ['openProjectRecording', presales.openRecording],
+    ['projectLibrary', presales.library],
+    ['createProject', presales.create],
+    ['selectProject', presales.select],
+    ['retryProjectRecording', presales.retry],
+    ['cancelProjectJob', presales.cancel],
+    ['saveProjectDocument', presales.save],
+    ['addProjectNote', presales.note],
+    ['updateProjectDocument', presales.update],
+    ['importProjectRecording', presales.importRecording],
+    ['exportProjectDocument', presales.exportDocument],
+  ]) {
+    ipcMain.handle(CHANNELS[channel], presales.handle(run));
+  }
+}
+
 module.exports = { registerIPC };

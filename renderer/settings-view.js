@@ -118,6 +118,32 @@ window.FloatRecord.SettingsView = class SettingsView {
   };
 
   install = () => {
+    if (this.desktop?.openServiceSettings) {
+      this.$('openServiceSettingsButton').hidden = false;
+      this.$('openServiceSettingsButton').addEventListener('click', async () => {
+        try {
+          const result = await this.desktop.openServiceSettings();
+          if (!result.ok) {
+            this.notify(result.error);
+          }
+        } catch {
+          this.notify('无法打开服务配置，请重新打开设置后重试。');
+        }
+      });
+    }
+    if (this.desktop?.openProjects) {
+      this.$('openProjectsButton').hidden = false;
+      this.$('openProjectsButton').addEventListener('click', async () => {
+        try {
+          const result = await this.desktop.openProjects();
+          if (!result.ok) {
+            this.notify(result.error);
+          }
+        } catch {
+          this.notify('无法打开售前项目，请重新打开设置后重试。');
+        }
+      });
+    }
     this.installInput();
     this.$('closeSettings').addEventListener('click', () => this.closeSettings());
     this.$('settingsTab').addEventListener('click', () => this.selectSettingsTab('settings'));

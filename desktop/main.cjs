@@ -3,7 +3,7 @@
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const { app, screen } = require('electron');
+const { app, safeStorage, screen } = require('electron');
 
 const { CHANNELS, FORMATS, PHASES, SOURCES } = require('../shared/contracts.js');
 const { AttachedInput } = require('./attached-input.cjs');
@@ -13,6 +13,8 @@ const { Dictation } = require('./dictation.cjs');
 const { RecordingStore } = require('./file-store.cjs');
 const { FloatingWindow } = require('./floating-window.cjs');
 const geometry = require('./geometry.cjs');
+const { Guidance } = require('./guidance.cjs');
+const { GuidanceWindow } = require('./guidance-window.cjs');
 const { PreferenceHandlers } = require('./ipc-preferences.cjs');
 const { RecordingHandlers } = require('./ipc-recordings.cjs');
 const { registerIPC } = require('./ipc-router.cjs');
@@ -20,7 +22,9 @@ const { WindowHandlers } = require('./ipc-window.cjs');
 const { MediaPermissions } = require('./media-permissions.cjs');
 const { PointerController } = require('./pointer-controller.cjs');
 const { Preferences } = require('./preferences.cjs');
+const { PresalesPanel } = require('./presales-panel.cjs');
 const { createDesktopSession } = require('./session-state.cjs');
+const { initializeServiceSettings } = require('./service-settings.cjs');
 const { SettingsWindow } = require('./settings-window.cjs');
 const { TaskPanel } = require('./task-panel.cjs');
 const { WindowTransport } = require('./window-transport.cjs');
@@ -60,6 +64,33 @@ const fileClient = (event) =>
 
 const windowTransport = new WindowTransport({ entry, entryURL, finishSmoke, session, smokeTest });
 const tasks = new TaskPanel({ session, transport: windowTransport, smokeTest });
+const presales = new PresalesPanel({
+  session,
+  transport: windowTransport,
+  smokeTest,
+  services:
+    smokeTest &&
+    (process.argv.includes('--presales-smoke') || process.argv.includes('--guidance-smoke'))
+      ? require('../tests/smoke/presales.cjs').services()
+      : smokeTest && process.argv.includes('--research-smoke')
+        ? require('../tests/smoke/research.cjs').services()
+        : smokeTest && process.argv.includes('--sections-smoke')
+          ? require('../tests/smoke/document-sections.cjs').services()
+          : undefined,
+});
+const guidanceWindow = new GuidanceWindow({ session, transport: windowTransport, smokeTest });
+guidanceWindow.projectTrusted = presales.trusted;
+const guidance = new Guidance({
+  session,
+  transport: windowTransport,
+  view: guidanceWindow,
+  readCapture: () => {
+    const binding = presales.captureBinding;
+    return binding ? { binding, project: presales.store.get(binding.projectId) } : null;
+  },
+  services: smokeTest ? require('../tests/smoke/guidance.cjs').services() : undefined,
+});
+presales.readGuidance = () => guidance.snapshot;
 const probe = smokeTest ? require('../tests/smoke/dictation.cjs').createProbe(liveDictation) : null;
 const preferences = new Preferences({ formats, session, smokeTest, sources });
 const popover = new InputPopover(session, windowTransport);
@@ -100,6 +131,8 @@ const settingsWindow = new SettingsWindow({
 });
 
 const windowHandlers = new WindowHandlers({
+  guidance,
+  presales,
   input,
   tasks,
   broadcast: (...args) => windowTransport.broadcast(...args),
@@ -129,6 +162,7 @@ const preferenceHandlers = new PreferenceHandlers({
 });
 
 const recordingHandlers = new RecordingHandlers({
+  presales,
   fileClient,
   send: (...args) => windowTransport.send(...args),
   session,
@@ -174,6 +208,8 @@ if (ownsInstance) {
   app.whenReady().then(async () => {
     try {
       await preferences.initialize();
+      await initializeServiceSettings(app.getPath('userData'), safeStorage);
+      presales.initialize();
       registerIPC({
         windowHandlers,
         preferenceHandlers,
@@ -181,6 +217,9 @@ if (ownsInstance) {
         tasks,
         dictation,
         input,
+        presales,
+        guidance,
+        guidanceWindow,
       });
       screen.on('display-removed', fitWindows);
       screen.on('display-metrics-changed', fitWindows);
@@ -208,31 +247,22 @@ if (ownsInstance) {
         await input.configure(session.snapshot.inputMode, false);
       }
       session.floating.once('closed', dictation.reset);
+      session.floating.once('closed', guidance.reset);
       session.floating.webContents.on('render-process-gone', dictation.reset);
+      session.floating.webContents.on('render-process-gone', guidance.reset);
       if (smokeTest) {
-        if (audioSmoke && process.argv.includes('--input-smoke')) {
-          await require('../tests/smoke/input.cjs').check({
-            input,
-            session,
-            tasks,
-            probe,
-            liveDictation,
-            captureCheck: smoke.captureCheck,
-            waitFor: smoke.waitFor,
-          });
-          finishSmoke(0);
-          return;
-        }
-        await smoke.runSmoke();
-        if (audioSmoke) {
-          await require('../tests/smoke/dictation.cjs').check({
-            session,
-            probe,
-            store: () => tasks.store(),
-            waitFor: smoke.waitFor,
-            captureCheck: smoke.captureCheck,
-          });
-        }
+        await require('../tests/smoke/run.cjs').run({
+          input,
+          session,
+          tasks,
+          probe,
+          liveDictation,
+          smoke,
+          audioSmoke,
+          presales,
+          store,
+          guidance,
+        });
         finishSmoke(0);
       }
     } catch (error) {
@@ -244,6 +274,7 @@ if (ownsInstance) {
 }
 
 function fitWindows() {
+  guidanceWindow.fit();
   if (session.floating && !session.floating.isDestroyed()) {
     const bounds = session.floating.getBounds();
     session.floating.setBounds(
@@ -276,6 +307,16 @@ function fitWindows() {
       ),
     );
   }
+  if (session.projects && !session.projects.isDestroyed()) {
+    const bounds = session.projects.getBounds();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    session.projects.setBounds(
+      geometry.constrain(
+        { ...bounds, width: Math.min(1000, area.width), height: Math.min(760, area.height) },
+        area,
+      ),
+    );
+  }
 }
 app.on('before-quit', (event) => {
   if (!smokeTest && session.snapshot.phase !== 'idle') {
@@ -285,7 +326,11 @@ app.on('before-quit', (event) => {
     session.quitting = true;
   }
 });
-app.on('will-quit', () => input.close());
+app.on('will-quit', () => {
+  guidance.reset();
+  input.close();
+  presales.jobs?.close();
+});
 app.on('window-all-closed', () => app.quit());
 app.on('second-instance', () => {
   if (session.floating && !session.floating.isDestroyed()) {

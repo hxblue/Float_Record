@@ -12,9 +12,16 @@ function codexExecutable() {
   return process.env.HJ_CODEX_EXE || process.env.CODEX_APP_RUNTIME_CLI_PATH || 'codex.exe';
 }
 
+function codexEnvironment() {
+  const env = { ...process.env };
+  delete env.FLOAT_RECORD_ORGANIZER_API_KEY;
+  return env;
+}
+
 // The owner of the callback owns this stdio session; every RPC has a deadline.
 async function withCodexServer(run) {
   const child = spawn(codexExecutable(), ['app-server'], {
+    env: codexEnvironment(),
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'ignore'],
   });
@@ -81,4 +88,4 @@ async function withCodexServer(run) {
     child.kill();
   }
 }
-module.exports = { codexExecutable, withCodexServer };
+module.exports = { codexEnvironment, codexExecutable, withCodexServer };

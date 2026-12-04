@@ -52,6 +52,11 @@ const waveformView = new window.FloatRecord.WaveformView({
 });
 
 const captureController = new window.FloatRecord.CaptureController({
+  guidance: new window.FloatRecord.GuidanceController({
+    desktop,
+    state,
+    notify: (...args) => statusView.notify(...args),
+  }),
   dictation: new window.FloatRecord.Dictation({ $, desktop, state }),
   $,
   animateWaveform: (...args) => waveformView.animateWaveform(...args),

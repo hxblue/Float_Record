@@ -86,6 +86,8 @@ function createContext(media, Stream) {
     constructor() {
       this.closed = false;
       this.connections = [];
+      this.processors = [];
+      this.sampleRate = 48000;
       media.contexts.push(this);
     }
 
@@ -98,7 +100,17 @@ function createContext(media, Stream) {
     }
 
     createMediaStreamSource(stream) {
-      return { connect: (target) => this.connections.push({ stream, target }) };
+      return { connect: (target) => this.connections.push({ stream, target }), disconnect() {} };
+    }
+
+    createScriptProcessor() {
+      const processor = { connect() {}, disconnect() {}, onaudioprocess: null };
+      this.processors.push(processor);
+      return processor;
+    }
+
+    createGain() {
+      return { gain: { value: 1 }, connect() {}, disconnect() {} };
     }
 
     async resume() {}

@@ -3,7 +3,7 @@
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 
-const { codexExecutable } = require('./codex-server.cjs');
+const { codexEnvironment, codexExecutable } = require('./codex-server.cjs');
 const { UUID } = require('./task-drafts.cjs');
 
 function receiptError(state, exit, signal) {
@@ -86,7 +86,7 @@ function dispatch(draft, report, launch = spawn) {
     '-',
   ];
   const exe = codexExecutable();
-  const env = { ...process.env };
+  const env = codexEnvironment();
   delete env.DASHSCOPE_API_KEY;
   delete env.DEEPSEEK_API_KEY;
   const child = launch(exe, args, { cwd: draft.cwd, env, windowsHide: true, shell: false });

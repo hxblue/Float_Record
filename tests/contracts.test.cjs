@@ -118,6 +118,17 @@ test('main rejects invalid state transitions and unauthorized senders before cha
 test('sandbox preload uses the injected channel table, exposes narrow methods and disposes subscriptions', async () => {
   const host = preloadHost(CHANNELS, ['--float-channels=' + encodeURIComponent('{}')]);
   const pairs = {
+    openServiceSettings: 'openServiceSettings',
+    readServiceSettings: 'readServiceSettings',
+    saveServiceSettings: 'saveServiceSettings',
+    startCompanyResearch: 'startCompanyResearch',
+    researchProject: 'researchProject',
+    openResearchSource: 'openResearchSource',
+    researchDraft: 'researchDraft',
+    startGuidance: 'startGuidance',
+    guidanceAudio: 'guidanceAudio',
+    endGuidance: 'endGuidance',
+    guidanceState: 'guidanceState',
     ready: 'ready',
     publish: 'state',
     frame: 'frame',
