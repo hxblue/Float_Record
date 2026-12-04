@@ -73,6 +73,7 @@ npm run desktop:handoff-smoke
 
 - [使用说明](docs/USER_GUIDE.md)：启动、录音、目录、格式、批处理、日志与恢复。
 - [嵌入开发](docs/EMBEDDING.md)：窗口、状态、内部 IPC、文件所有权、配置和安全边界。
+- [架构图](docs/ARCHITECTURE.md)：整体应用与项目文档闭环两张架构图，提供 SVG 和 PNG。
 - [DSH 外部文件交付协议](docs/DSH_HANDOFF.md)：受支持的单实例启动/唤起方式、默认关闭的 outbox、正式完成清单及恢复/去重约定。仅 Float Record 端已实现并自动验证，真实 DSH/Voice 联调待做。
 - [贡献约定](CONTRIBUTING.md)、[工程标准](docs/ENGINEERING_STANDARDS.md) 与 [技术债清单](docs/TECH_DEBT.md)：格式、错误处理、状态/IPC/并发契约、模块边界、文件上限和渐进拆分顺序。
 - [更新日志](CHANGELOG.md)、[测试日志](TEST_LOG.md)、[仓库说明](docs/REPOSITORY.md)。

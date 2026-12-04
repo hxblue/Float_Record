@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1920" viewBox="0 0 2400 1920" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">项目文档 · 从会前调研到持续整理</title>
+  <desc id="diagram-desc">公司名生成初稿，通话中按文档给建议；录后按资料来源整理，保留原话与历史版本。基于 Float Record 当前整合分支的已实现架构，2026-12-04。</desc>
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #223249; }
+      .overline { font-family: Consolas, monospace; font-size: 22px; font-weight: 700; letter-spacing: 1.5px; fill: #246958; }
+      .title { font-size: 58px; font-weight: 700; letter-spacing: 1px; }
+      .subtitle { font-size: 26px; fill: #53677f; }
+      .heading { font-size: 33px; font-weight: 700; }
+      .node-title { font-size: 27px; font-weight: 700; }
+      .body { font-size: 23px; fill: #53677f; }
+      .small { font-size: 20px; fill: #53677f; }
+      .code { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 19px; fill: #65778e; }
+      .label { font-size: 20px; font-weight: 700; }
+      .edge { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 L 4 6 Z" fill="#356c9d"/></marker>
+    <marker id="arrow-green" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 L 4 6 Z" fill="#26715e"/></marker>
+    <marker id="arrow-purple" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 L 4 6 Z" fill="#7056a2"/></marker>
+    <marker id="arrow-slate" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 L 4 6 Z" fill="#526987"/></marker>
+  </defs>
+  <rect width="2400" height="1920" fill="#fff"/>
+  <rect width="2400" height="12" fill="#246958"/>
+
+<text x="64" y="68" class="overline">FLOAT RECORD / FIG. 02</text>
+<text x="2336" y="68" class="overline" text-anchor="end">IMPLEMENTED ARCHITECTURE</text>
+<text x="64" y="151" class="title">项目文档 · 从会前调研到持续整理</text>
+<text x="64" y="201" class="subtitle">公司名生成初稿，通话中按文档给建议；录后按资料来源整理，保留原话与历史版本。</text>
+<path d="M64 234H2336" fill="none" stroke="#cbd7e5" stroke-width="1.5"/>
+<g data-box="64,270,2272,111"><rect x="64" y="270" width="2272" height="111" rx="20" fill="#f0f5fd" stroke="#9eb9dd" stroke-width="1.7"/>
+<text x="92" y="318" class="heading">共用底座 · 一个应用内完成</text>
+<text x="682" y="316" class="body">服务配置：百炼 Key + 文档模型 / Key</text>
+<text x="1456" y="316" class="body">ProjectJobs：每个项目串行处理 · 支持取消与重试</text>
+<text x="94" y="355" class="small">Renderer 工作台 / 悬浮窗 → Preload / IPC → Main 业务模块；密钥本机加密，网络请求由 Main 执行。</text>
+</g>
+<g data-box="64,420,728,1110"><rect x="64" y="420" width="728" height="1110" rx="20" fill="#f0f5fd" stroke="#9eb9dd" stroke-width="1.7"/>
+<circle cx="120" cy="475" r="26" fill="#356c9d"/>
+<text x="120" y="483" class="overline" style="fill:#fff" text-anchor="middle">01</text>
+<text x="160" y="483" class="heading">会前 · 形成参考文档</text>
+<text x="94" y="533" class="body">只需公司名称；官网可选</text>
+</g>
+<g data-box="836,420,728,1110"><rect x="836" y="420" width="728" height="1110" rx="20" fill="#f7f4fd" stroke="#afa1d4" stroke-width="1.7"/>
+<circle cx="892" cy="475" r="26" fill="#7056a2"/>
+<text x="892" y="483" class="overline" style="fill:#fff" text-anchor="middle">02</text>
+<text x="932" y="483" class="heading">通话中 · 按文档给建议</text>
+<text x="866" y="533" class="body">显式开启后，跟随普通录音运行</text>
+</g>
+<g data-box="1608,420,728,1110"><rect x="1608" y="420" width="728" height="1110" rx="20" fill="#f2f8f5" stroke="#99bdaf" stroke-width="1.7"/>
+<circle cx="1664" cy="475" r="26" fill="#26715e"/>
+<text x="1664" y="483" class="overline" style="fill:#fff" text-anchor="middle">03</text>
+<text x="1704" y="483" class="heading">录后 · 更新项目文档</text>
+<text x="1638" y="533" class="body">本地保存成功后处理，也可导入录音</text>
+</g>
+<g data-box="94,568,668,124"><rect x="94" y="568" width="668" height="124" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="116" y="607" class="node-title" style="fill:#356c9d">输入公司名称 · 建立 / 选择项目</text>
+<text x="116" y="644" class="body">可选官网辅助核实企业主体</text>
+<text x="116" y="679" class="code">renderer/presales* → PresalesPanel</text>
+</g>
+<path class="edge" d="M428 692V742" stroke="#356c9d" marker-end="url(#arrow-blue)"/>
+<g data-box="94,742,668,151"><rect x="94" y="742" width="668" height="151" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="116" y="781" class="node-title" style="fill:#356c9d">Research · 企业公开资料检索</text>
+<text x="116" y="818" class="body">百炼 Qwen 联网搜索</text>
+<text x="116" y="851" class="body">收集背景、来源网址与检索时间</text>
+<text x="116" y="880" class="code">desktop/presales/research.cjs</text>
+</g>
+<path class="edge" d="M428 893V943" stroke="#356c9d" marker-end="url(#arrow-blue)"/>
+<g data-box="94,943,668,151"><rect x="94" y="943" width="668" height="151" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="116" y="982" class="node-title" style="fill:#356c9d">校验调研结果与来源</text>
+<text x="116" y="1019" class="body">正文与来源有效后原子保存</text>
+<text x="116" y="1052" class="body">公开资料保留待核实标记</text>
+<text x="116" y="1081" class="code">ProjectJobs → ProjectStore</text>
+</g>
+<path class="edge" d="M428 1094V1144" stroke="#356c9d" marker-end="url(#arrow-blue)"/>
+<g data-box="94,1144,668,151"><rect x="94" y="1144" width="668" height="151" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="116" y="1183" class="node-title" style="fill:#356c9d">自动形成初始项目文档 V1</text>
+<text x="116" y="1220" class="body">公开背景 + 来源 + 检索时间</text>
+<text x="116" y="1253" class="body">已有人工稿 / 录后文档不会被覆盖</text>
+<text x="116" y="1282" class="code">origin: research · 保留历史版本</text>
+</g>
+<path class="edge" d="M428 1295V1345" stroke="#356c9d" marker-end="url(#arrow-blue)"/>
+<g data-box="94,1345,668,151"><rect x="94" y="1345" width="668" height="151" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="116" y="1384" class="node-title" style="fill:#356c9d">项目文档 · 统一阅读入口</text>
+<text x="116" y="1421" class="body">按版本阅读 / 编辑 / 导出</text>
+<text x="116" y="1454" class="body">前方调研区只显示按钮与状态</text>
+<text x="116" y="1483" class="code">renderer/document-reader.js</text>
+</g>
+<g data-box="866,568,668,124"><rect x="866" y="568" width="668" height="124" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="888" y="607" class="node-title" style="fill:#7056a2">开启提示 → 录音开始时固定上下文</text>
+<text x="888" y="644" class="body">项目 / 资料类型 / 参考文档版本</text>
+<text x="888" y="679" class="code">desktop/guidance.cjs · Guidance</text>
+</g>
+<path class="edge" d="M1200 692V742" stroke="#7056a2" marker-end="url(#arrow-purple)"/>
+<g data-box="866,742,668,151"><rect x="866" y="742" width="668" height="151" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="888" y="781" class="node-title" style="fill:#7056a2">同一音源 · 复用现有录音器</text>
+<text x="888" y="818" class="body">MediaRecorder 保留本地录音</text>
+<text x="888" y="851" class="body">PCM Tap 分流 16 kHz 单声道音频</text>
+<text x="888" y="880" class="code">capture-controller.js · pcm-tap.js</text>
+</g>
+<path class="edge" d="M1200 893V943" stroke="#7056a2" marker-end="url(#arrow-purple)"/>
+<g data-box="866,943,668,151"><rect x="866" y="943" width="668" height="151" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="888" y="982" class="node-title" style="fill:#7056a2">Stream ASR · 流式识别</text>
+<text x="888" y="1019" class="body">百炼 Paraformer → 已确认的近期谈话</text>
+<text x="888" y="1052" class="body">有界缓冲 · 暂停 / 停止时释放链路</text>
+<text x="888" y="1081" class="code">desktop/stream-asr.cjs</text>
+</g>
+<path class="edge" d="M1200 1094V1144" stroke="#7056a2" marker-end="url(#arrow-purple)"/>
+<g data-box="866,1144,668,151"><rect x="866" y="1144" width="668" height="151" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="888" y="1183" class="node-title" style="fill:#7056a2">HintEngine · 生成并核对沟通建议</text>
+<text x="888" y="1220" class="body">固定文档节选 + 近期交流 → 文字模型</text>
+<text x="888" y="1253" class="body">节流合并请求 · 逐字校验文档引用</text>
+<text x="888" y="1282" class="code">presales/hint-engine.cjs · guidance-context.cjs</text>
+</g>
+<path class="edge" d="M1200 1295V1345" stroke="#7056a2" marker-end="url(#arrow-purple)"/>
+<g data-box="866,1345,668,151"><rect x="866" y="1345" width="668" height="151" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="888" y="1384" class="node-title" style="fill:#7056a2">建议浮层 + 项目工作台</text>
+<text x="888" y="1421" class="body">简短追问 / 沟通建议 + 文档原句依据</text>
+<text x="888" y="1454" class="body">不抢焦点 · 不自动改写文档或替用户发言</text>
+<text x="888" y="1483" class="code">GuidanceWindow · renderer/guidance*</text>
+</g>
+<path class="edge" d="M762 1219H866" stroke="#7056a2" marker-end="url(#arrow-purple)" stroke-dasharray="8 7"/>
+<text x="814" y="1201" class="label" style="fill:#7056a2" text-anchor="middle">快照</text>
+<g data-box="1638,568,668,124"><rect x="1638" y="568" width="668" height="124" rx="15" fill="#fff" stroke="#99bdaf" stroke-width="1.5"/>
+<text x="1660" y="607" class="node-title" style="fill:#26715e">保存成功 / 导入 → 项目归档</text>
+<text x="1660" y="644" class="body">原件副本 · 录音开始时固定的项目与类型</text>
+<text x="1660" y="679" class="code">presales/archive.cjs · jobs.cjs</text>
+</g>
+<path class="edge" d="M1972 692V742" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<g data-box="1638,742,668,151"><rect x="1638" y="742" width="668" height="151" rx="15" fill="#fff" stroke="#99bdaf" stroke-width="1.5"/>
+<text x="1660" y="781" class="node-title" style="fill:#26715e">Audio + Cloud · 分段转写</text>
+<text x="1660" y="818" class="body">FFmpeg / PCM 分段 → 百炼录后 ASR</text>
+<text x="1660" y="851" class="body">保存已完成段落 · 失败后可继续处理</text>
+<text x="1660" y="880" class="code">presales/audio.cjs · cloud.cjs</text>
+</g>
+<path class="edge" d="M1972 893V943" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<g data-box="1638,943,668,151"><rect x="1638" y="943" width="668" height="151" rx="15" fill="#fff" stroke="#99bdaf" stroke-width="1.5"/>
+<text x="1660" y="982" class="node-title" style="fill:#26715e">原文记录 · 按资料类型分组</text>
+<text x="1660" y="1019" class="body">customer 客户沟通 / internal 内部讨论</text>
+<text x="1660" y="1052" class="body">unknown 来源待核对 · 保留原句与时间</text>
+<text x="1660" y="1081" class="code">ProjectStore · notes / kind</text>
+</g>
+<path class="edge" d="M1972 1094V1144" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<g data-box="1638,1144,668,151"><rect x="1638" y="1144" width="668" height="151" rx="15" fill="#fff" stroke="#99bdaf" stroke-width="1.5"/>
+<text x="1660" y="1183" class="node-title" style="fill:#26715e">Document · 分别生成与校验</text>
+<text x="1660" y="1220" class="body">每种类型独立请求 · 各自保留原话依据</text>
+<text x="1660" y="1253" class="body">主程序固定分区 · 校验引用与类型一致</text>
+<text x="1660" y="1282" class="code">document.cjs · document-sections.cjs</text>
+</g>
+<path class="edge" d="M1972 1295V1345" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<g data-box="1638,1345,668,151"><rect x="1638" y="1345" width="668" height="151" rx="15" fill="#fff" stroke="#99bdaf" stroke-width="1.5"/>
+<text x="1660" y="1384" class="node-title" style="fill:#26715e">全部通过 → 保存新版本 Vn+1</text>
+<text x="1660" y="1421" class="body">公开背景 + 客户沟通 + 内部讨论</text>
+<text x="1660" y="1454" class="body">未知来源单列 · 任一失败保留旧版</text>
+<text x="1660" y="1483" class="code">ProjectStore · 版本冲突校验 + 原子提交</text>
+</g>
+<path class="edge" d="M1534 817H1570V630H1638" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<text x="1570" y="797" class="label" style="fill:#26715e" text-anchor="middle">录音</text>
+<g data-box="64,1604,2272,139"><rect x="64" y="1604" width="2272" height="139" rx="20" fill="#f5f7fa" stroke="#bdcadb" stroke-width="1.7"/>
+<text x="92" y="1652" class="heading">ProjectStore · 本地项目档案与统一版本库</text>
+<text x="94" y="1695" class="body">公开调研 / 来源 · 录音原件 · 分型原话 · 人工稿 / AI 草稿 · 文档历史与引用依据</text>
+<text x="2308" y="1695" class="label" style="fill:#26715e" text-anchor="end">新版本供后续通话读取</text>
+</g>
+<path class="edge" d="M428 1496V1604" stroke="#526987" marker-end="url(#arrow-slate)" marker-start="url(#arrow-slate)"/>
+<text x="507" y="1559" class="label" style="fill:#526987" text-anchor="middle">阅读 / 保存</text>
+<path class="edge" d="M1200 1604V1530" stroke="#7056a2" marker-end="url(#arrow-purple)" stroke-dasharray="8 7"/>
+<text x="1292" y="1559" class="label" style="fill:#7056a2" text-anchor="middle">下次通话读取</text>
+<path class="edge" d="M1972 1496V1604" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<text x="2070" y="1559" class="label" style="fill:#26715e" text-anchor="middle">提交新版本</text>
+<text x="64" y="1795" class="body">来源边界：公开资料待核实；内部分析单独整理；“客户沟通”类型不等于客户已确认。</text>
+<text x="64" y="1834" class="small">失败恢复：提示服务异常不停止本地录音；录后失败保留原件、已转写记录与旧文档。</text>
+<path d="M64 1858H2336" fill="none" stroke="#cbd7e5" stroke-width="1.5"/>
+<text x="64" y="1900" class="small">实线：处理 / 写入；虚线：引用已保存文档。识别与文字模型使用应用内服务配置。</text>
+<text x="2336" y="1900" class="code" text-anchor="end">Float Record · 2026.12.04</text>
+</svg>

@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1710" viewBox="0 0 2400 1710" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">悬浮窗 · 整体架构</title>
+  <desc id="diagram-desc">一个 Electron 应用，统一录音与口述入口；售前项目贯通调研、通话提示和录后文档。基于 Float Record 当前整合分支的已实现架构，2026-12-04。</desc>
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #223249; }
+      .overline { font-family: Consolas, monospace; font-size: 22px; font-weight: 700; letter-spacing: 1.5px; fill: #304863; }
+      .title { font-size: 58px; font-weight: 700; letter-spacing: 1px; }
+      .subtitle { font-size: 26px; fill: #53677f; }
+      .heading { font-size: 33px; font-weight: 700; }
+      .node-title { font-size: 27px; font-weight: 700; }
+      .body { font-size: 23px; fill: #53677f; }
+      .small { font-size: 20px; fill: #53677f; }
+      .code { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 19px; fill: #65778e; }
+      .label { font-size: 20px; font-weight: 700; }
+      .edge { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 L 4 6 Z" fill="#356c9d"/></marker>
+    <marker id="arrow-green" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 L 4 6 Z" fill="#26715e"/></marker>
+    <marker id="arrow-purple" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 L 4 6 Z" fill="#7056a2"/></marker>
+    <marker id="arrow-slate" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 L 4 6 Z" fill="#526987"/></marker>
+  </defs>
+  <rect width="2400" height="1710" fill="#fff"/>
+  <rect width="2400" height="12" fill="#304863"/>
+
+<text x="64" y="68" class="overline">FLOAT RECORD / FIG. 01</text>
+<text x="2336" y="68" class="overline" text-anchor="end">IMPLEMENTED ARCHITECTURE</text>
+<text x="64" y="151" class="title">悬浮窗 · 整体架构</text>
+<text x="64" y="201" class="subtitle">一个 Electron 应用，统一录音与口述入口；售前项目贯通调研、通话提示和录后文档。</text>
+<path d="M64 234H2336" fill="none" stroke="#cbd7e5" stroke-width="1.5"/>
+<g data-box="64,270,2272,202"><rect x="64" y="270" width="2272" height="202" rx="20" fill="#f0f5fd" stroke="#9eb9dd" stroke-width="1.7"/>
+<text x="92" y="318" class="heading">Electron Renderer · 桌面交互与音频采集</text>
+<text x="2308" y="318" class="small" text-anchor="end">沙箱页面 · 原生 JavaScript</text>
+<g data-box="94,340,532,103"><rect x="94" y="340" width="532" height="103" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="116" y="379" class="node-title" style="fill:#356c9d">六边形悬浮窗</text>
+<text x="116" y="416" class="body">会议录音 · 波形计时 · 暂停恢复</text>
+</g>
+<g data-box="654,340,532,103"><rect x="654" y="340" width="532" height="103" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="676" y="379" class="node-title" style="fill:#356c9d">口述与任务面板</text>
+<text x="676" y="416" class="body">实时字幕 · 输入框审阅 · Codex 草稿</text>
+</g>
+<g data-box="1214,340,532,103"><rect x="1214" y="340" width="532" height="103" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="1236" y="379" class="node-title" style="fill:#356c9d">售前项目工作台</text>
+<text x="1236" y="416" class="body">公司调研 · 项目文档 · 录音与原话</text>
+</g>
+<g data-box="1774,340,532,103"><rect x="1774" y="340" width="532" height="103" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="1796" y="379" class="node-title" style="fill:#356c9d">辅助窗口</text>
+<text x="1796" y="416" class="body">设置 / 文件页 · 通话建议浮层</text>
+</g>
+</g>
+<path class="edge" d="M1200 472V515" stroke="#356c9d" marker-end="url(#arrow-blue)"/>
+<g data-box="64,515,2272,117"><rect x="64" y="515" width="2272" height="117" rx="20" fill="#f0f5fd" stroke="#9eb9dd" stroke-width="1.7"/>
+<text x="92" y="563" class="heading">Preload + IPC Router · 受信任桌面边界</text>
+<text x="94" y="602" class="body">窄接口 · sender / 窗口角色 / 状态与参数校验</text>
+<text x="2308" y="562" class="code" text-anchor="end">shared/contracts.js</text>
+<text x="2308" y="602" class="body" text-anchor="end">页面通过 IPC 使用本地能力；密钥与网络请求留在 main</text>
+</g>
+<path class="edge" d="M384 632V700" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<path class="edge" d="M1216 632V700" stroke="#7056a2" marker-end="url(#arrow-purple)"/>
+<path class="edge" d="M2032 632V700" stroke="#526987" marker-end="url(#arrow-slate)"/>
+<text x="64" y="678" class="overline">ELECTRON MAIN / 应用服务</text>
+<g data-box="64,700,640,534"><rect x="64" y="700" width="640" height="534" rx="20" fill="#f2f8f5" stroke="#99bdaf" stroke-width="1.7"/>
+<text x="92" y="748" class="heading">采集与桌面交互</text>
+<text x="92" y="787" class="body">原生窗口 · 单实例 · 快捷键与焦点</text>
+<g data-box="92,818,584,109"><rect x="92" y="818" width="584" height="109" rx="15" fill="#fff" stroke="#99bdaf" stroke-width="1.5"/>
+<text x="114" y="857" class="node-title" style="fill:#26715e">Recording · 录音与文件</text>
+<text x="114" y="894" class="body">音源混合 · MediaRecorder · 保存 / 导出</text>
+</g>
+<g data-box="92,949,584,109"><rect x="92" y="949" width="584" height="109" rx="15" fill="#fff" stroke="#99bdaf" stroke-width="1.5"/>
+<text x="114" y="988" class="node-title" style="fill:#26715e">Dictation / AttachedInput · 口述回填</text>
+<text x="114" y="1025" class="body">流式识别 · 审阅续说 · 校验目标后填入</text>
+</g>
+<g data-box="92,1080,584,126"><rect x="92" y="1080" width="584" height="126" rx="15" fill="#fff" stroke="#99bdaf" stroke-width="1.5"/>
+<text x="114" y="1119" class="node-title" style="fill:#26715e">TaskPanel · Codex 任务</text>
+<text x="114" y="1156" class="body">草稿整理 · 选择工作区与会话</text>
+<text x="114" y="1189" class="body">确认发布 · 队列执行与回复回执</text>
+</g>
+</g>
+<g data-box="754,700,924,534"><rect x="754" y="700" width="924" height="534" rx="20" fill="#f7f4fd" stroke="#afa1d4" stroke-width="1.7"/>
+<text x="782" y="748" class="heading">售前项目与文档闭环</text>
+<text x="782" y="787" class="body">PresalesPanel · ProjectJobs · Guidance</text>
+<g data-box="782,818,868,109"><rect x="782" y="818" width="868" height="109" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="804" y="857" class="node-title" style="fill:#7056a2">会前调研 → 参考文档</text>
+<text x="804" y="894" class="body">公司名称联网调研 · 自动初稿 · 公开来源与检索时间</text>
+</g>
+<g data-box="782,949,868,109"><rect x="782" y="949" width="868" height="109" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="804" y="988" class="node-title" style="fill:#7056a2">通话交流 → 文档沟通建议</text>
+<text x="804" y="1025" class="body">复用同源 PCM · 固定文档版本 · 简短建议与原句依据</text>
+</g>
+<g data-box="782,1080,868,126"><rect x="782" y="1080" width="868" height="126" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="804" y="1119" class="node-title" style="fill:#7056a2">录后处理 → 文档新版本</text>
+<text x="804" y="1156" class="body">录音归档 · 分段转写 · 原话依据</text>
+<text x="804" y="1189" class="body">客户沟通 / 内部讨论分别整理 · 未知来源待核对</text>
+</g>
+</g>
+<g data-box="1728,700,608,534"><rect x="1728" y="700" width="608" height="534" rx="20" fill="#f5f7fa" stroke="#bdcadb" stroke-width="1.7"/>
+<text x="1756" y="748" class="heading">本地持久化与恢复</text>
+<text x="1756" y="787" class="body">项目单写者 · 原子保存 · 历史版本保留</text>
+<g data-box="1756,818,552,109"><rect x="1756" y="818" width="552" height="109" rx="15" fill="#fff" stroke="#bdcadb" stroke-width="1.5"/>
+<text x="1778" y="857" class="node-title" style="fill:#526987">RecordingStore · 录音文件</text>
+<text x="1778" y="894" class="body">缓存 / 下载 · 项目原件副本 · 可选 outbox</text>
+</g>
+<g data-box="1756,949,552,109"><rect x="1756" y="949" width="552" height="109" rx="15" fill="#fff" stroke="#bdcadb" stroke-width="1.5"/>
+<text x="1778" y="988" class="node-title" style="fill:#526987">ProjectStore · 项目档案</text>
+<text x="1778" y="1025" class="body">项目 · 分型原文 · 调研来源 · 文档版本</text>
+</g>
+<g data-box="1756,1080,552,126"><rect x="1756" y="1080" width="552" height="126" rx="15" fill="#fff" stroke="#bdcadb" stroke-width="1.5"/>
+<text x="1778" y="1119" class="node-title" style="fill:#526987">应用配置与草稿</text>
+<text x="1778" y="1156" class="body">偏好 / 任务草稿 · 处理中断可重试</text>
+<text x="1778" y="1189" class="body">API Key 使用系统 safeStorage 加密</text>
+</g>
+</g>
+<path class="edge" d="M676 873H728V1143H782" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<text x="728" y="1125" class="label" style="fill:#26715e" text-anchor="middle">归档</text>
+<path class="edge" d="M1678 1003H1728" stroke="#7056a2" marker-end="url(#arrow-purple)" marker-start="url(#arrow-purple)"/>
+<text x="1703" y="985" class="label" style="fill:#7056a2" text-anchor="middle">读写</text>
+<path class="edge" d="M384 1234V1300" stroke="#26715e" marker-end="url(#arrow-green)"/>
+<text x="490" y="1275" class="label" style="fill:#26715e" text-anchor="middle">识别 / 任务</text>
+<path class="edge" d="M1216 1234V1300" stroke="#7056a2" marker-end="url(#arrow-purple)"/>
+<text x="1334" y="1275" class="label" style="fill:#7056a2" text-anchor="middle">调研 / 文档 / 提示</text>
+<g data-box="64,1300,1550,218"><rect x="64" y="1300" width="1550" height="218" rx="20" fill="#f0f5fd" stroke="#9eb9dd" stroke-width="1.7"/>
+<text x="92" y="1348" class="heading">统一服务适配 · Main 发起网络请求</text>
+<g data-box="92,1376,728,114"><rect x="92" y="1376" width="728" height="114" rx="15" fill="#fff" stroke="#9eb9dd" stroke-width="1.5"/>
+<text x="114" y="1415" class="node-title" style="fill:#356c9d">阿里云百炼 · 识别与联网调研</text>
+<text x="114" y="1452" class="body">Qwen 搜索 / 录后 ASR · Paraformer 流式识别</text>
+</g>
+<g data-box="844,1376,742,114"><rect x="844" y="1376" width="742" height="114" rx="15" fill="#fff" stroke="#afa1d4" stroke-width="1.5"/>
+<text x="866" y="1415" class="node-title" style="fill:#7056a2">文字模型 · 文档与建议</text>
+<text x="866" y="1452" class="body">DeepSeek 官方 / 公司中转站 · 可配置模型</text>
+</g>
+</g>
+<g data-box="1664,1300,672,218"><rect x="1664" y="1300" width="672" height="218" rx="20" fill="#f5f7fa" stroke="#bdcadb" stroke-width="1.7"/>
+<text x="1692" y="1348" class="heading">外部连接 · 按入口与用户操作启用</text>
+<text x="1692" y="1390" class="body">Windows 输入框：目标校验后回填</text>
+<text x="1692" y="1436" class="body">Codex：确认发布后，通过 CLI / app-server 交接</text>
+<text x="1692" y="1482" class="small">DSH / Voice：可选文件 outbox；宿主联调待验收</text>
+</g>
+<text x="64" y="1570" class="body">音频默认先本地保存；调研、识别和模型按启用的功能调用云端服务。</text>
+<text x="64" y="1611" class="small">当前整合不包含 SenseVoice 本地识别、旧档案迁移或独立 Vue 应用。</text>
+<path d="M64 1640H2336" fill="none" stroke="#cbd7e5" stroke-width="1.5"/>
+<text x="64" y="1682" class="small">箭头：主要调用 / 数据方向；双向箭头：档案读写。外部连接按各自入口启用。</text>
+<text x="2336" y="1682" class="code" text-anchor="end">Float Record · 2026.12.04</text>
+</svg>
