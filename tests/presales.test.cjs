@@ -9,7 +9,7 @@ const { test } = require('node:test');
 
 const { archiveRecording, originalPath } = require('../desktop/presales/archive.cjs');
 const { pcmData, prepareRecording, wavBytes } = require('../desktop/presales/audio.cjs');
-const { documentInput, resolveDraft } = require('../desktop/presales/document.cjs');
+const { documentInput, resolveDraft, reviseDocument } = require('../desktop/presales/document.cjs');
 const { ProjectJobs } = require('../desktop/presales/jobs.cjs');
 const { ProjectStore } = require('../desktop/presales/store.cjs');
 
@@ -225,4 +225,53 @@ test('manual document update reports missing service configuration without losin
   assert.match(f.store.get(f.projectId).documentError, /请配置/);
   assert.equal(f.store.get(f.projectId).notes.length, 1);
   assert.equal(f.store.get(f.projectId).documents.length, 0);
+});
+
+test('mixed-source regeneration is atomic and saves evidence types without altering older versions', async (context) => {
+  const f = fixture(context);
+  f.store.addNote(f.projectId, { text: '客户提出两千单。', kind: 'customer' });
+  f.store.addNote(f.projectId, { text: '内部建议做试点。', kind: 'internal' });
+  f.store.saveDocument(
+    f.projectId,
+    { title: '人工稿', content: '需保留原稿', summary: '原稿', origin: 'manual' },
+    0,
+  );
+  const original = f.store.get(f.projectId).documents;
+  let fails = true;
+  const jobs = new ProjectJobs(f.store, () => {}, {
+    configuration: () => ({ cloud: {} }),
+    revise: (project, cloud, signal) =>
+      reviseDocument(project, cloud, signal, async (messages) => {
+        const input = JSON.parse(messages[1].content);
+        if (fails && input.section.kind === 'internal') {
+          throw new Error('internal section failed');
+        }
+        return {
+          title: '合成',
+          summary: '合成',
+          content: input.records[0].sentences[0].text,
+          evidence: [{ ref: input.records[0].ref, sentence: 1 }],
+        };
+      }),
+  });
+  context.after(() => jobs.close());
+  await jobs.launch(f.projectId, (signal) => jobs.update(f.projectId, signal));
+  assert.deepEqual(f.store.get(f.projectId).documents, original);
+  fails = false;
+  await jobs.launch(f.projectId, (signal) => jobs.update(f.projectId, signal));
+  const reopened = new ProjectStore(f.directory).get(f.projectId);
+  assert.deepEqual(reopened.documents[0], original[0]);
+  assert.equal(reopened.documents.at(-1).version, 2);
+  assert.deepEqual(
+    reopened.documents.at(-1).evidence.map((source) => source.kind),
+    ['customer', 'internal'],
+  );
+  const latest = reopened.documents.at(-1);
+  latest.evidence[0].kind = 'internal';
+  assert.throws(() => f.store.saveDocument(f.projectId, latest, 2), /来源类型不匹配/);
+  assert.equal(f.store.get(f.projectId).documents.length, 2);
+  const archive = f.store.read();
+  archive.projects[0].documents[1].evidence[0].kind = 'internal';
+  fs.writeFileSync(f.store.filename, JSON.stringify(archive));
+  assert.match(new ProjectStore(f.directory).warning, /原文件已保留/);
 });

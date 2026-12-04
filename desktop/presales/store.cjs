@@ -83,6 +83,15 @@ function validateRecords(project) {
     ) {
       throw new Error('文档版本格式无效。');
     }
+    for (const source of document.evidence) {
+      if (
+        source.kind !== undefined &&
+        (!KINDS.includes(source.kind) ||
+          project.notes.find((note) => note.id === source.noteId)?.kind !== source.kind)
+      ) {
+        throw new Error('文档依据来源类型无效，原文件已保留。');
+      }
+    }
   }
 }
 
@@ -299,7 +308,14 @@ class ProjectStore {
         if (!source.quote || !note?.text.includes(source.quote)) {
           throw new Error('文档原话依据不匹配，旧版本已保留。');
         }
-        return { noteId: note.id, quote: source.quote };
+        if (source.kind !== undefined && source.kind !== note.kind) {
+          throw new Error('文档原话来源类型不匹配，旧版本已保留。');
+        }
+        return {
+          noteId: note.id,
+          quote: source.quote,
+          ...(source.kind ? { kind: note.kind } : {}),
+        };
       });
       project.documents.push({
         version: expectedVersion + 1,

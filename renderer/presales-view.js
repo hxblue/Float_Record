@@ -76,7 +76,7 @@ function notes(project, host) {
   }
 }
 
-function documentText(draft, openSource) {
+function documentText(draft, openSource, firstIndex = 0) {
   const body = element('pre', undefined, 'document-text');
   let offset = 0;
   for (const [index, source] of window.documentLinks(draft.content).entries()) {
@@ -85,13 +85,46 @@ function documentText(draft, openSource) {
     link.href = source.url;
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      openSource?.(index);
+      openSource?.(firstIndex + index);
     });
     body.append(link);
     offset = source.end;
   }
   body.append(document.createTextNode(draft.content.slice(offset)));
   return body;
+}
+
+function documentSections(draft, openSource) {
+  const heads = [
+    ...draft.content.matchAll(/^## (客户沟通|内部讨论|来源待核对|人工参考（来源待核对）)\n/gm),
+  ];
+  if (!heads.length) {
+    return documentText(draft, openSource);
+  }
+  const host = element('div', undefined, 'document-sections');
+  const sourceKinds = { 客户沟通: 'customer', 内部讨论: 'internal' };
+  let sourceIndex = 0;
+  const append = (content, heading) => {
+    const part = element('div', undefined, 'document-part');
+    part.dataset.source = sourceKinds[heading] || 'reference';
+    if (heading) {
+      part.append(element('h4', heading));
+    }
+    part.append(documentText({ content }, openSource, sourceIndex));
+    sourceIndex += window.documentLinks(content).length;
+    host.append(part);
+  };
+  const prefix = draft.content.slice(0, heads[0].index).trim();
+  if (prefix) {
+    append(prefix);
+  }
+  for (const [index, head] of heads.entries()) {
+    append(
+      draft.content.slice(head.index + head[0].length, heads[index + 1]?.index).trim(),
+      head[1],
+    );
+  }
+  return host;
 }
 
 function documentVersion(draft, host, evidenceHost, openSource) {
@@ -104,7 +137,7 @@ function documentVersion(draft, host, evidenceHost, openSource) {
   host.append(
     element('h3', draft.title),
     element('p', draft.summary, 'document-summary'),
-    documentText(draft, openSource),
+    documentSections(draft, openSource),
   );
   for (const source of draft.evidence) {
     const link = element('a', '定位原文记录');
@@ -113,7 +146,12 @@ function documentVersion(draft, host, evidenceHost, openSource) {
       click.preventDefault();
       document.getElementById('note-' + source.noteId)?.scrollIntoView({ block: 'center' });
     });
-    evidenceHost.append(link, element('blockquote', source.quote));
+    const kind = kinds[source.kind] || '旧版本来源未标注';
+    evidenceHost.append(
+      element('small', kind, 'evidence-kind'),
+      link,
+      element('blockquote', source.quote),
+    );
   }
 }
 

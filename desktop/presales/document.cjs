@@ -1,6 +1,7 @@
 'use strict';
 
 const { requestJson } = require('./cloud.cjs');
+const { SECTIONS, combineSections, manualSections } = require('./document-sections.cjs');
 const { researchMarkdown } = require('./research.cjs');
 
 // Preserve voice-desk's evidence rules: source records and the last manual
@@ -70,17 +71,16 @@ function resolveDraft(project, records, result) {
   };
 }
 
-async function reviseDocument(project, cloud, signal, request = requestJson) {
-  const input = documentInput(project);
+async function reviseSection(project, input, cloud, signal, request) {
   const result = await request(
     [
       {
         role: 'system',
         content: [
-          '根据全部沟通记录持续整理中文项目文档草稿，只输出 JSON 对象。',
+          `只根据本次提供的${input.section.title}原文整理这一部分，只输出 JSON 对象。程序会添加来源标题，无需重复。`,
           '包含 title、content（Markdown 正文）、summary、evidence 数组。每项 evidence 含 ref 和整数 sentence，程序据此提取原句。',
           '保留最近人工稿中仍有效的补充；不要将旧 AI 草稿当作事实来源。',
-          'publicResearch 是会前公开调研，不是客户确认。程序会单独附加公开背景、来源与检索时间，content 聚焦沟通整理，结合记录补充与纠正并保留待核实事项。',
+          '不要推断其他资料类型的内容。未提供的客户观点或内部建议均不得补写。',
           '严格区分 customer 客户沟通、internal 内部讨论和 unknown 类型未知。内部意见不能记为客户需求，主体不明时标待核对。',
           '保留数字单位、估计、不确定性、建议和案例性质；没有提到的事实、单位、负责人、时间、决策不得补写。',
           '不同主题分区整理，冲突说法并列待确认，文档始终是草稿。疑似识别错误列为待回听，不猜测正确词。',
@@ -94,6 +94,39 @@ async function reviseDocument(project, cloud, signal, request = requestJson) {
   );
   signal.throwIfAborted();
   return resolveDraft(project, input.records, result);
+}
+
+async function reviseDocument(project, cloud, signal, request = requestJson) {
+  const input = documentInput(project);
+  const manual = manualSections(
+    input.currentDocument,
+    project.background ? researchMarkdown(project) : '',
+  );
+  const results = [];
+  for (const section of SECTIONS) {
+    signal.throwIfAborted();
+    const notes = project.notes.filter((note) => note.kind === section.kind);
+    if (!notes.length) {
+      continue;
+    }
+    const scoped = {
+      project: input.project,
+      section: { kind: section.kind, title: section.title },
+      currentDocument: manual.sections[section.kind]
+        ? { title: section.title, content: manual.sections[section.kind] }
+        : null,
+      records: input.records.filter((record) => record.kind === section.kind),
+    };
+    const result = await reviseSection(
+      { ...project, notes, background: null },
+      scoped,
+      cloud,
+      signal,
+      request,
+    );
+    results.push({ ...result, kind: section.kind });
+  }
+  return combineSections(project, results, manual);
 }
 
 module.exports = { reviseDocument, documentInput, resolveDraft };

@@ -85,3 +85,36 @@ test('document source links preserve source text, reject credentials and never t
   document.querySelector('.document-text a').click();
   assert.equal(opened, 0);
 });
+
+test('customer and internal document parts have distinct headings and evidence labels', () => {
+  const { window, document } = parseHTML('<div id="body"></div><div id="evidence"></div>');
+  window.documentLinks = documentLinks;
+  const opened = [];
+  const context = vm.createContext({ window, document, Intl });
+  vm.runInContext(
+    fs.readFileSync(path.resolve(__dirname, '../renderer/presales-view.js'), 'utf8'),
+    context,
+  );
+  const content =
+    '## 企业公开资料草稿\n\nhttps://company.example/\n\n## 客户沟通\n\n客户提出需求。\nhttps://customer.example/\n\n## 内部讨论\n\n内部认为先做试点。';
+  window.PresalesView.documentVersion(
+    {
+      title: '分区文档',
+      summary: '',
+      content,
+      evidence: [{ noteId: 'internal', kind: 'internal', quote: '内部原话。' }],
+    },
+    document.getElementById('body'),
+    document.getElementById('evidence'),
+    (index) => opened.push(index),
+  );
+  const customer = document.querySelector('[data-source="customer"]');
+  const internal = document.querySelector('[data-source="internal"]');
+  assert.equal(customer.querySelector('h4').textContent, '客户沟通');
+  assert.equal(internal.querySelector('h4').textContent, '内部讨论');
+  assert(!customer.textContent.includes('内部认为'));
+  assert(!internal.textContent.includes('客户提出'));
+  customer.querySelector('a').click();
+  assert.deepEqual(opened, [1]);
+  assert.match(document.getElementById('evidence').textContent, /内部讨论/);
+});
