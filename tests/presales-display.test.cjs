@@ -17,6 +17,7 @@ test('pre-call research shows controls and status while project documents are th
   );
   const context = vm.createContext({ window, document, Intl, URL });
   vm.runInContext(fs.readFileSync(path.join(root, 'shared/document-links.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(root, 'renderer/document-reader.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'renderer/presales-view.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'renderer/research-view.js'), 'utf8'), context);
   const body = '只能在项目文档显示的合成调研正文';
@@ -65,6 +66,10 @@ test('document source links preserve source text, reject credentials and never t
   const { window, document } = parseHTML('<div id="body"></div><div id="evidence"></div>');
   window.documentLinks = documentLinks;
   vm.runInContext(
+    fs.readFileSync(path.resolve(__dirname, '../renderer/document-reader.js'), 'utf8'),
+    vm.createContext({ window, document }),
+  );
+  vm.runInContext(
     fs.readFileSync(path.resolve(__dirname, '../renderer/presales-view.js'), 'utf8'),
     vm.createContext({ window, document, Intl }),
   );
@@ -78,10 +83,13 @@ test('document source links preserve source text, reject credentials and never t
     },
   );
   assert.equal(document.getElementById('body').querySelectorAll('script').length, 0);
-  assert.equal(
-    document.getElementById('body').querySelector('.document-text').textContent,
-    content,
+  assert(
+    document
+      .getElementById('body')
+      .querySelector('.document-text')
+      .textContent.includes('<script>alert(1)</script>'),
   );
+  assert(document.getElementById('body').textContent.includes('file:///C:/private'));
   document.querySelector('.document-text a').click();
   assert.equal(opened, 0);
 });
@@ -89,6 +97,10 @@ test('document source links preserve source text, reject credentials and never t
 test('customer and internal document parts have distinct headings and evidence labels', () => {
   const { window, document } = parseHTML('<div id="body"></div><div id="evidence"></div>');
   window.documentLinks = documentLinks;
+  vm.runInContext(
+    fs.readFileSync(path.resolve(__dirname, '../renderer/document-reader.js'), 'utf8'),
+    vm.createContext({ window, document }),
+  );
   const opened = [];
   const context = vm.createContext({ window, document, Intl });
   vm.runInContext(

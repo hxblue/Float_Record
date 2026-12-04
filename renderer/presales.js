@@ -141,7 +141,8 @@ function render() {
     $(id).disabled = busy || !!state.warning;
   }
   $('cancelJob').disabled = !busy;
-  $('documentError').textContent = current.documentError;
+  window.DocumentReader.feedback(current, busy);
+  $('updateDocument').disabled ||= !!state.warning;
   $('documentForm').hidden = editingVersion === null;
   $('documentView').hidden = $('evidence').hidden = editingVersion !== null;
   view.recordings(current, $('recordings'), busy, {
@@ -172,6 +173,7 @@ function renderVersions(current) {
   view.documentVersion(displayed, $('documentView'), $('evidence'), (index) =>
     action('openResearchSource', { projectId, version: displayed.version, index }),
   );
+  $('documentEvidence').hidden = editingVersion !== null || !displayed?.evidence.length;
 }
 
 function edit() {

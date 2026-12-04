@@ -9,8 +9,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Float Record · 售前项目</title>
     <link rel="stylesheet" href="presales.css" />
+    <link rel="stylesheet" href="document-reader.css" />
     <link rel="stylesheet" href="service-settings.css" />
     <script src="../shared/document-links.js" defer></script>
+    <script src="document-reader.js" defer></script>
     <script src="presales-view.js" defer></script>
     <script src="research-view.js" defer></script>
     <script src="service-settings.js" defer></script>
@@ -180,20 +182,20 @@
             </div>
             <div id="recordings"></div>
           </section>
-          <section>
+          <section id="projectDocument" class="project-document" aria-label="项目文档">
             <div class="section-heading">
-              <h3>项目文档</h3>
+              <div>
+                <h3>项目文档</h3>
+                <p class="hint">会前调研与沟通记录，统一沉淀在这里。</p>
+              </div>
               <button id="updateDocument" class="primary" type="button">根据沟通记录更新</button>
             </div>
-            <p class="hint">
-              沟通整理固定分为“客户沟通”和“内部讨论”，各自保留原话依据；未知来源单列待核对。每次保存保留旧版本。
-            </p>
             <div class="document-tools">
-              <label>版本<select id="version" aria-label="文档版本"></select></label
+              <label>查看版本<select id="version" aria-label="文档版本"></select></label
               ><button id="editDocument" type="button">编辑 / 填写初稿</button
               ><button id="exportDocument" type="button">导出此版本</button>
             </div>
-            <p id="documentError" role="status"></p>
+            <div id="documentError" class="document-feedback" role="status" hidden></div>
             <form id="documentForm" hidden>
               <label>标题<input id="documentTitle" required maxlength="200" /></label>
               <label
@@ -202,8 +204,11 @@
               <button class="primary" type="submit">保存新版本</button
               ><button id="cancelEdit" type="button">取消</button>
             </form>
-            <div id="documentView"></div>
-            <div id="evidence"></div>
+            <article id="documentView" class="document-reader"></article>
+            <details id="documentEvidence" class="document-evidence" hidden>
+              <summary>查看沟通原话依据</summary>
+              <div id="evidence"></div>
+            </details>
           </section>
           <section>
             <h3>沟通记录</h3>

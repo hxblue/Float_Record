@@ -30,8 +30,11 @@ function documentInput(project) {
       : null,
     records,
   };
-  if (!records.length || JSON.stringify(input).length > 110000) {
-    throw new Error('请先添加沟通记录；记录超过整理容量时请拆分项目，旧文档已保留。');
+  if (!records.length) {
+    throw new Error('尚无沟通记录，录音或补充原文后再更新，当前文档已保留。');
+  }
+  if (JSON.stringify(input).length > 110000) {
+    throw new Error('记录超过整理容量，请拆分项目，旧文档已保留。');
   }
   return input;
 }

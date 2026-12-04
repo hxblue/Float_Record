@@ -77,21 +77,7 @@ function notes(project, host) {
 }
 
 function documentText(draft, openSource, firstIndex = 0) {
-  const body = element('pre', undefined, 'document-text');
-  let offset = 0;
-  for (const [index, source] of window.documentLinks(draft.content).entries()) {
-    body.append(document.createTextNode(draft.content.slice(offset, source.start)));
-    const link = element('a', source.text);
-    link.href = source.url;
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      openSource?.(firstIndex + index);
-    });
-    body.append(link);
-    offset = source.end;
-  }
-  body.append(document.createTextNode(draft.content.slice(offset)));
-  return body;
+  return window.DocumentReader.render(draft.content, openSource, firstIndex);
 }
 
 function documentSections(draft, openSource) {
@@ -134,11 +120,15 @@ function documentVersion(draft, host, evidenceHost, openSource) {
     host.append(element('p', '会前调研成功会自动生成初稿；也可导入录音或填写已有方案。', 'hint'));
     return;
   }
-  host.append(
+  const head = element('header', undefined, 'document-reader-head');
+  const source =
+    { research: '会前调研', manual: '人工编辑', ai: '沟通整理' }[draft.origin] || '项目资料';
+  head.append(
+    element('small', `${source} · V${draft.version || 1}`, 'document-meta'),
     element('h3', draft.title),
     element('p', draft.summary, 'document-summary'),
-    documentSections(draft, openSource),
   );
+  host.append(head, documentSections(draft, openSource));
   for (const source of draft.evidence) {
     const link = element('a', '定位原文记录');
     link.href = '#note-' + source.noteId;

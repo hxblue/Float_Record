@@ -288,7 +288,6 @@ textarea {
 .recording progress {
   width: 100%;
 }
-#documentError,
 .recording .error {
   color: #93442c;
 }

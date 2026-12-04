@@ -7,6 +7,7 @@ const path = require('node:path');
 const { shell } = require('electron');
 
 const { researchCompany } = require('../../desktop/presales/research.cjs');
+const documentReader = require('./document-reader.cjs');
 
 const SUMMARY =
   '合成物流企业公开资料显示其主营智能物流业务。[ref_1] 项目业务量与采购需求仍待核实。';
@@ -184,6 +185,7 @@ async function check({ session, presales, waitFor }) {
   await checkDocumentEdit(page, presales, projectId, waitFor);
   await refreshExisting(page, presales, projectId, waitFor);
   await checkDocumentSource(page, presales, projectId, waitFor);
+  await documentReader.check({ session, presales, projectId });
   assert.equal(
     await page.executeJavaScript(
       `document.querySelector('[aria-label="会前调研"]').textContent.includes('智能物流业务')`,
