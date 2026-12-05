@@ -5,7 +5,7 @@ const { test } = require('node:test');
 
 const { desktopBridge, setup } = require('./helpers/renderer-host.cjs');
 
-test('left task rings share one panel, support keyboard and suppress clicks after dragging', async () => {
+test('unified task ring opens drafts by mouse and keyboard and suppresses clicks after dragging', async () => {
   const desktop = desktopBridge();
   const tabs = [];
   desktop.openTasks = async (tab) => {
@@ -15,12 +15,12 @@ test('left task rings share one panel, support keyboard and suppress clicks afte
   const app = setup({ desktop });
   await app.flush();
   app.fire('taskDrafts', 'keydown', { key: ' ' });
-  app.fire('taskActivity', 'click');
+  app.fire('taskDrafts', 'click');
   app.fire('taskDrafts', 'pointerdown', { button: 0, pointerId: 1, screenX: 150, screenY: 150 });
   app.fire('taskDrafts', 'pointermove', { pointerId: 1, screenX: 173, screenY: 159 });
   app.fire('taskDrafts', 'pointerup', { pointerId: 1, screenX: 173, screenY: 159 });
   app.fire('taskDrafts', 'click');
-  assert.deepEqual(tabs, ['drafts', 'activity']);
+  assert.deepEqual(tabs, ['drafts', 'drafts']);
   assert.equal(app.api.state.phase, 'idle');
 });
 

@@ -96,6 +96,37 @@ button:disabled {
     fill 180ms,
     stroke 180ms;
 }
+.ring-glyph {
+  pointer-events: none;
+  color: #edf3f5;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ring-glyph > use {
+  display: none;
+}
+.ring-segment[data-action='close'] .icon-close,
+.ring-segment[data-action='start'] .icon-start,
+.ring-segment[data-action='stop'] .icon-stop,
+.ring-segment[data-action='pause'] .icon-pause,
+.ring-segment[data-action='settings'] .icon-settings,
+.ring-segment[data-action='dictate'] .icon-dictate,
+.ring-segment[data-action='tasks'] .icon-tasks,
+.ring-segment[data-action='projects'] .icon-projects {
+  display: block;
+}
+.icon-start,
+.icon-stop,
+.icon-pause {
+  fill: currentColor;
+  stroke: none;
+}
+.ring-segment[aria-disabled='true'] .ring-glyph {
+  opacity: 0.35;
+}
 .ring-segment:hover .ring-face,
 .ring-segment:focus-visible .ring-face,
 .float-module[data-state='recording']:not([data-purpose='dictation']) .segment-ur .ring-face,
@@ -695,27 +726,37 @@ audio {
 .center-action {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   pointer-events: none;
   background: #c8e5ed;
   visibility: hidden;
 }
 .center-action svg {
-  width: 72%;
-  height: 72%;
+  width: 44%;
+  height: 40%;
   fill: none;
   stroke: var(--terracotta);
   stroke-width: 5;
-  stroke-linecap: square;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.action-label {
+  font-size: 11px;
+  line-height: 1.15;
+  color: #456375;
+  white-space: nowrap;
 }
 .center-action svg > * {
   display: none;
 }
 .float-module[data-preview='close'] .center-close,
 .float-module[data-preview='dictate'] .center-dictate,
-.float-module[data-preview='drafts'] .center-drafts,
-.float-module[data-preview='activity'] .center-activity,
+.float-module[data-preview='tasks'] .center-tasks,
+.float-module[data-preview='projects'] .center-projects,
 .float-module[data-preview='start'] .center-start,
 .float-module[data-preview='stop'] .center-stop,
 .float-module[data-preview='pause'] .center-pause,

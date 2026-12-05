@@ -16,6 +16,7 @@
     <script src="presales-view.js" defer></script>
     <script src="research-view.js" defer></script>
     <script src="service-settings.js" defer></script>
+    <script src="project-deletion.js" defer></script>
     <script src="presales.js" defer></script>
   </head>
   <body>
@@ -115,7 +116,10 @@
               <h2 id="projectName"></h2>
               <p id="projectCompany"></p>
             </div>
-            <span class="draft-tag">项目文档草稿</span>
+            <div class="project-actions">
+              <span class="draft-tag">项目文档草稿</span>
+              <button id="deleteProject" type="button" class="danger" disabled>删除项目</button>
+            </div>
           </div>
           <section aria-label="会前调研">
             <div class="section-heading">
@@ -228,6 +232,24 @@
         </article>
       </main>
     </div>
+    <dialog
+      id="deleteProjectDialog"
+      aria-labelledby="deleteProjectTitle"
+      aria-describedby="deleteProjectScope"
+    >
+      <h2 id="deleteProjectTitle">删除这个项目？</h2>
+      <p id="deleteProjectIdentity"></p>
+      <p id="deleteProjectCounts" class="hint"></p>
+      <p id="deleteProjectScope">
+        项目档案、调研结果、沟通记录和文档历史将被删除，后续录音关联会一并解除。此操作无法撤销，尚未保存的编辑也会丢失。
+      </p>
+      <p class="hint">录音文件（含项目归档副本）和已导出的文件会保留。</p>
+      <p id="deleteProjectError" role="alert"></p>
+      <div class="project-actions">
+        <button id="cancelDeleteProject" type="button" autofocus>取消</button>
+        <button id="confirmDeleteProject" type="button" class="danger">删除项目</button>
+      </div>
+    </dialog>
     <dialog id="serviceSettingsDialog" aria-labelledby="serviceSettingsTitle">
       <form id="serviceSettingsForm" autocomplete="off">
         <div class="service-heading">

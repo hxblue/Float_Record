@@ -218,6 +218,46 @@ small,
   border: 1px solid #c5917b;
   padding: 5px 8px;
 }
+.project-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+button.danger {
+  color: #93442c;
+  border-color: #c5917b;
+}
+button.danger:hover:not(:disabled) {
+  background: #f7e4dc;
+}
+#deleteProjectDialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent);
+  border-radius: 7px;
+  color: var(--ink);
+  background: #f3f0e9;
+}
+#deleteProjectDialog::backdrop {
+  background: #18313880;
+}
+#deleteProjectDialog p {
+  margin-top: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+#deleteProjectDialog .project-actions {
+  margin-top: 20px;
+}
+#deleteProjectIdentity {
+  font-weight: 600;
+}
+#deleteProjectError {
+  color: #93442c;
+}
 .project-heading {
   margin-bottom: 20px;
 }

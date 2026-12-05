@@ -148,6 +148,7 @@ test('sandbox preload uses the injected channel table, exposes narrow methods an
     publishTask: 'publishTask',
     saveTask: 'saveTask',
     deleteTask: 'deleteTask',
+    deleteProject: 'deleteProject',
     hideSettings: 'hideSettings',
     close: 'close',
     savePreferences: 'preferences',

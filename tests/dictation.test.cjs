@@ -13,8 +13,8 @@ test('left ring hover and keyboard focus share the center preview; meeting captu
   const hub = app.$('floatModule');
   for (const [id, side, icon] of [
     ['taskDictate', 'leftUpper', 'dictate'],
-    ['taskDrafts', 'leftMiddle', 'drafts'],
-    ['taskActivity', 'leftLower', 'activity'],
+    ['taskDrafts', 'leftMiddle', 'tasks'],
+    ['openProjects', 'leftLower', 'projects'],
   ]) {
     app.fire(id, 'focus');
     assert.equal(hub.dataset.preview, icon);
@@ -23,10 +23,10 @@ test('left ring hover and keyboard focus share the center preview; meeting captu
     assert.equal(hub.dataset.preview, '');
   }
   app.fire('taskDrafts', 'focus');
-  app.fire('taskActivity', 'pointerenter');
-  assert.equal(hub.dataset.preview, 'activity');
-  app.fire('taskActivity', 'pointerleave');
-  assert.equal(hub.dataset.preview, 'drafts');
+  app.fire('openProjects', 'pointerenter');
+  assert.equal(hub.dataset.preview, 'projects');
+  app.fire('openProjects', 'pointerleave');
+  assert.equal(hub.dataset.preview, 'tasks');
   app.fire('taskDrafts', 'blur');
   await app.api.startRecording();
   app.fire('taskDictate', 'pointerenter');

@@ -7,6 +7,7 @@ const documentSections = require('./document-sections.cjs');
 const guidanceSmoke = require('./guidance.cjs');
 const inputSmoke = require('./input.cjs');
 const presalesSmoke = require('./presales.cjs');
+const projectDeletion = require('./project-deletion.cjs');
 const researchSmoke = require('./research.cjs');
 const servicesSmoke = require('./services.cjs');
 
@@ -67,6 +68,12 @@ async function run({
     console.log(
       'PRESALES_DICTATION_ISOLATION_OK: active project binding did not capture Codex task dictation.',
     );
+    await projectDeletion.check({
+      session,
+      presales,
+      waitFor: smoke.waitFor,
+      captureCheck: smoke.captureCheck,
+    });
   }
 }
 

@@ -240,16 +240,16 @@ test('six ring geometry and two 120 degree endcaps retain flat styling', () => {
   assert.match(css, /width: 0;\s*height: 69px/);
   assert.match(css, /@keyframes center-cut/);
   assert.equal(
-    document.querySelector('.center-close').getAttribute('d'),
+    document.querySelector('#glyph-close path').getAttribute('d'),
     'm20 20 24 24m0-24L20 44',
   );
   assert.equal(
-    document.querySelector('.center-pause').getAttribute('d'),
+    document.querySelector('#glyph-pause path').getAttribute('d'),
     'M19 15H29V49H19ZM35 15H45V49H35Z',
   );
   assert.notEqual(
-    document.querySelector('.center-close').getAttribute('d'),
-    document.querySelector('.center-pause').getAttribute('d'),
+    document.querySelector('.center-close').getAttribute('href'),
+    document.querySelector('.center-pause').getAttribute('href'),
   );
   assert.match(css, /prefers-reduced-motion/);
   const logo = fs.readFileSync(path.join(root, 'Resources/Logo.flat.svg'), 'utf8');

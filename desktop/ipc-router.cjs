@@ -71,6 +71,7 @@ function registerProjectIPC(presales) {
     ['openProjectRecording', presales.openRecording],
     ['projectLibrary', presales.library],
     ['createProject', presales.create],
+    ['deleteProject', presales.remove],
     ['selectProject', presales.select],
     ['retryProjectRecording', presales.retry],
     ['cancelProjectJob', presales.cancel],
