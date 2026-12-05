@@ -3,6 +3,7 @@
 const api = window.floatDesktop;
 const view = window.PresalesView;
 const $ = (id) => document.getElementById(id);
+const projectNotice = new window.ProjectNotice($('notice'));
 let state = { projects: [], busy: [], binding: null };
 let selected = null;
 let creating = false;
@@ -40,9 +41,8 @@ const deletion = new window.ProjectDeletion({
   },
 });
 
-function notice(message = '') {
-  $('notice').textContent = message;
-  $('notice').hidden = !message;
+function notice(message = '', options) {
+  projectNotice.show(message, options);
 }
 
 async function action(method, value) {
@@ -316,6 +316,7 @@ function install() {
   });
   window.addEventListener('beforeunload', unsubscribe, { once: true });
   window.addEventListener('beforeunload', stopGuidance, { once: true });
+  window.addEventListener('beforeunload', projectNotice.dispose, { once: true });
   refresh();
 }
 install();

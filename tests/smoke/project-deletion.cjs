@@ -15,6 +15,19 @@ async function pageWait(run, expression) {
   })()`);
 }
 
+async function checkSuccessNotice(run, win, captureCheck) {
+  await pageWait(
+    run,
+    "!document.getElementById('notice').hidden && document.getElementById('notice').textContent.includes('项目已删除')",
+  );
+  await captureCheck(win, 'project-delete-success');
+  await pageWait(
+    run,
+    "document.getElementById('notice').hidden && !document.getElementById('notice').textContent",
+  );
+  await captureCheck(win, 'project-delete-success-cleared');
+}
+
 async function check({ session, presales, waitFor, captureCheck }) {
   const page = session.projects.webContents;
   const run = (code) => page.executeJavaScript(code);
@@ -64,6 +77,7 @@ async function check({ session, presales, waitFor, captureCheck }) {
     run,
     "document.getElementById('projectNumber').textContent === 'SMOKE-1' && !document.getElementById('project').hidden && !document.getElementById('deleteProject').disabled",
   );
+  await checkSuccessNotice(run, session.projects, captureCheck);
   await run(
     "document.getElementById('deleteProject').click(); document.getElementById('confirmDeleteProject').click(); void 0",
   );
@@ -75,7 +89,7 @@ async function check({ session, presales, waitFor, captureCheck }) {
   assert.deepEqual(fs.readFileSync(audio), audioBytes);
   await captureCheck(session.projects, 'project-delete-empty');
   console.log(
-    'PROJECT_DELETE_SMOKE_OK: explicit confirmation, cancel, bound-project deletion, fallback selection, empty library and retained audio; synthetic projects only.',
+    'PROJECT_DELETE_SMOKE_OK: explicit confirmation, cancel, bound-project deletion, fallback selection, success notice expiry, empty library and retained audio; synthetic projects only.',
   );
 }
 

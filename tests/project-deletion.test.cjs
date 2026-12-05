@@ -8,6 +8,24 @@ const vm = require('node:vm');
 
 const { parseHTML } = require('linkedom');
 
+const { FakeClock } = require('./helpers/fake-clock.cjs');
+
+function noticeFixture(window, document) {
+  const clock = new FakeClock();
+  const context = vm.createContext({
+    window,
+    document,
+    setTimeout: clock.setTimeout,
+    clearTimeout: clock.clearTimeout,
+  });
+  vm.runInContext(
+    fs.readFileSync(path.resolve(__dirname, '../renderer/project-notice.js'), 'utf8'),
+    context,
+  );
+  const banner = new window.ProjectNotice(document.getElementById('notice'));
+  return { clock, context, banner };
+}
+
 function fixture() {
   const root = path.resolve(__dirname, '..');
   const { window, document } = parseHTML(
@@ -37,9 +55,10 @@ function fixture() {
       return { ok: true };
     },
   };
+  const { clock, context, banner } = noticeFixture(window, document);
   vm.runInContext(
     fs.readFileSync(path.join(root, 'renderer/project-deletion.js'), 'utf8'),
-    vm.createContext({ window, document }),
+    context,
   );
   const view = new window.ProjectDeletion({
     api,
@@ -48,7 +67,10 @@ function fixture() {
     refresh: async () => {
       refreshes++;
     },
-    notice: (message) => notices.push(message),
+    notice: (message, options) => {
+      notices.push(message);
+      banner.show(message, options);
+    },
   });
   const state = { projects: [first, second], busy: [], recording: false };
   view.install();
@@ -65,6 +87,7 @@ function fixture() {
     calls,
     removed,
     notices,
+    clock,
     select: (value) => {
       current = value;
     },
@@ -98,6 +121,19 @@ test('confirmation stays pinned to its original project through selection change
   assert.equal(f.refreshes(), 1);
   assert.equal(f.dialog.hasAttribute('open'), false);
   assert.match(f.notices[0], /录音文件.*保留/);
+});
+
+test('successful project deletion shows a banner for three seconds then releases its space', async () => {
+  const f = fixture();
+  f.view.open();
+  await f.view.confirm();
+  assert.equal(f.$('notice').hidden, false);
+  assert.match(f.$('notice').textContent, /项目已删除.*录音文件.*保留/);
+  f.clock.advance(2999);
+  assert.equal(f.$('notice').hidden, false);
+  f.clock.advance(1);
+  assert.equal(f.$('notice').hidden, true);
+  assert.equal(f.$('notice').textContent, '');
 });
 
 test('pending deletion prevents duplicate requests and closing the dialog by Escape', async () => {

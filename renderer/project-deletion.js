@@ -72,7 +72,7 @@ window.ProjectDeletion = class ProjectDeletion {
       this.$('deleteProjectDialog').close();
       this.removed(id);
       await this.refresh();
-      this.notice('项目已删除，录音文件和已导出文件保留。');
+      this.notice('项目已删除，录音文件和已导出文件保留。', { durationMs: 3000 });
     } catch (error) {
       this.$('deleteProjectError').textContent = error.message || '项目删除失败，请重试。';
     } finally {

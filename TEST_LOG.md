@@ -1,5 +1,12 @@
 # Float Record 测试记录
 
+## 2026-12-05 · 删除成功提示三秒后收起
+
+- `npm run quality` 通过：206 项测试、152 个 JS/CJS 语法检查，格式、零警告 ESLint 和工程门禁通过；既有任务面板 403 行评审提示保留。新增 4 项回归，使用确定性时钟验证删除成功提示在 2999 ms 时仍显示、3000 ms 时清空并隐藏，新错误不会被旧计时器清掉，连续成功重新计时，主动清空与页面释放取消旧计时。
+- `npm run desktop:presales-smoke -- --visual-check` 完整通过。真实 Electron 中确认删除合成项目后提示出现，随后自动收起，内容区恢复原高度；窗口、合成 WebM/WAV/M4A、任务口述、项目归档与删除取消/确认、空列表和录音保留继续通过。
+- 已目视检查忽略目录 `desktop/.diagnostics/ui-prd-1796440676004/` 中的 `project-delete-success.png` 和 `project-delete-success-cleared.png`。质量与桌面输出分别为 `desktop/.diagnostics/quality-notice-expiry.log` 和 `desktop/.diagnostics/presales-notice-expiry.log`。
+- 本轮仅调整页面提示生命周期，不改变 IPC、项目删除范围或录音文件。自动验收使用隔离档案、合成音源及服务替身，未删除真实项目或开启真实麦克风；设备、云端及外部宿主未新增人工验收，PRD 人工标记保留。
+
 ## 2026-12-05 · 售前项目删除与确认
 
 - `npm run quality` 在正常 Windows 环境通过：202 项测试、150 个 JS/CJS 语法检查，格式、零警告 ESLint 与工程门禁通过；既有任务面板 403 行评审提示保留。新增 10 项测试，覆盖删除持久化、原子解除关联、其他项目保留、空列表、音频文件保留、错误 sender/ID、录音与作业/归档/排队阻止、写入失败回滚，以及确认、取消、固定目标、防重复提交和失败重试。
