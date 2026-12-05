@@ -110,32 +110,42 @@ window.FloatRecord.Controls = class Controls {
     };
     dictate.addEventListener('click', record);
     this.activateByKeyboard(dictate, record);
-    for (const [id, tab] of [
-      ['taskDrafts', 'drafts'],
-      ['taskActivity', 'activity'],
-    ]) {
-      const control = this.$(id);
-      if (this.desktop?.role !== 'float') {
-        control.setAttribute('tabindex', '-1');
-        continue;
-      }
-      control.setAttribute('aria-disabled', 'false');
-      const activate = async () => {
-        if (this.interaction.suppressLogoClick) {
-          return;
-        }
-        try {
-          const result = await this.desktop.openTasks(tab);
-          if (!result.ok) {
-            this.notify(result.error);
-          }
-        } catch (error) {
-          this.notify('打开任务面板失败：' + error.message);
-        }
-      };
-      control.addEventListener('click', activate);
-      this.activateByKeyboard(control, activate);
+    this.installPanelRing(
+      'taskDrafts',
+      this.desktop?.openTasks && (() => this.desktop.openTasks('drafts')),
+      '无法打开任务面板，请重试。',
+    );
+    this.installPanelRing(
+      'openProjects',
+      this.desktop?.openProjects && (() => this.desktop.openProjects()),
+      '无法打开售前项目，请重试。',
+    );
+  };
+
+  installPanelRing = (id, open, failureMessage) => {
+    const control = this.$(id);
+    const enabled = this.desktop?.role === 'float' && typeof open === 'function';
+    control.setAttribute('aria-disabled', String(!enabled));
+    control.setAttribute('tabindex', enabled ? '0' : '-1');
+    if (!enabled) {
+      return;
     }
+    const activate = async () => {
+      if (this.interaction.suppressLogoClick) {
+        return;
+      }
+      clearTimeout(this.state.clickTimer);
+      try {
+        const result = await open();
+        if (!result.ok) {
+          this.notify(result.error || failureMessage);
+        }
+      } catch {
+        this.notify(failureMessage);
+      }
+    };
+    control.addEventListener('click', activate);
+    this.activateByKeyboard(control, activate);
   };
 
   install = () => {
@@ -171,7 +181,7 @@ window.FloatRecord.Controls = class Controls {
       ['openSettings', 'lower'],
       ['taskDictate', 'leftUpper'],
       ['taskDrafts', 'leftMiddle'],
-      ['taskActivity', 'leftLower'],
+      ['openProjects', 'leftLower'],
     ].forEach(([id, side]) => {
       const control = this.$(id);
       [

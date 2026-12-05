@@ -266,10 +266,14 @@ async function checkTaskPanel(smoke) {
     }
     await run("ui('closePanel').onclick()");
     await float(
-      "document.getElementById('taskActivity').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))",
+      "document.getElementById('taskDrafts').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))",
     );
+    await until(run, "!ui('draftPage').hidden");
+    await run("ui('activityTab').click()");
     await until(run, "!ui('activityPage').hidden");
     assert.equal(session.tasks.id, win.id);
+    // The unified entry visits drafts first; isolate the next new-draft dictation scenario.
+    await run("ui('closePanel').onclick()");
   } finally {
     dialog.showOpenDialog = oldPicker;
   }

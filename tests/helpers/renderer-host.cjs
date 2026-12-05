@@ -156,6 +156,14 @@ function desktopBridge(role = 'float') {
       calls.push(['open-settings', tab]);
       return true;
     },
+    openTasks: async (tab) => {
+      calls.push(['open-tasks', tab]);
+      return { ok: true };
+    },
+    openProjects: async () => {
+      calls.push(['open-projects']);
+      return { ok: true };
+    },
     hideSettings: () => calls.push(['hide-settings']),
     close: () => calls.push(['close']),
     savePreferences: async (value) => {

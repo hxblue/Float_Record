@@ -6,7 +6,7 @@ const { pathToFileURL } = require('node:url');
 
 const { app, dialog, screen, shell } = require('electron');
 
-const { CHANNELS } = require('../shared/contracts.js');
+const { CHANNELS, PROJECT_PHASES } = require('../shared/contracts.js');
 const { documentLinks } = require('../shared/document-links.js');
 const { constrain } = require('./geometry.cjs');
 const { EXTENSIONS, originalPath } = require('./presales/archive.cjs');
@@ -90,6 +90,26 @@ class PresalesPanel {
   };
 
   create = (value) => ({ id: this.store.create(value) });
+
+  remove = (value) => {
+    const id = value?.projectId;
+    this.available(id);
+    if (this.session.snapshot.phase !== 'idle') {
+      throw new Error('请先结束当前录音，再删除项目。');
+    }
+    const terminal = [PROJECT_PHASES.DONE, PROJECT_PHASES.FAILED, PROJECT_PHASES.CANCELLED];
+    if (
+      [...this.jobs.pendingArchives.keys()].some((key) => key.startsWith(id + ':')) ||
+      this.store.get(id).recordings.some((recording) => !terminal.includes(recording.status))
+    ) {
+      throw new Error('项目录音正在归档或等待处理，请完成或停止后再删除。');
+    }
+    try {
+      this.store.remove(id);
+    } catch (error) {
+      throw new Error('项目删除失败，原档案和录音已保留，请检查磁盘后重试。', { cause: error });
+    }
+  };
 
   readServices = () => ({ settings: serviceStore().summary() });
   saveServices = async (value) => ({ settings: await serviceStore().save(value) });

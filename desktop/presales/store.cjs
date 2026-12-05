@@ -195,6 +195,18 @@ class ProjectStore {
     );
   }
 
+  remove(id) {
+    if (!UUID.test(id)) {
+      throw new Error('项目编号无效。');
+    }
+    return this.commit(id, (project, next) => {
+      next.projects = next.projects.filter((item) => item.id !== project.id);
+      if (next.binding?.projectId === project.id) {
+        next.binding = null;
+      }
+    });
+  }
+
   saveResearch(id, result) {
     this.commit(id, (project) => {
       if (!Array.isArray(result.sources) || !result.sources.length || result.sources.length > 30) {

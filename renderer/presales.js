@@ -26,6 +26,19 @@ const researchView = new window.ResearchView({
   selected: () => selected,
   showProject: select,
 });
+const deletion = new window.ProjectDeletion({
+  api,
+  current: project,
+  refresh,
+  notice,
+  removed: (id) => {
+    if (selected === id) {
+      selected = null;
+      editingVersion = null;
+      version = 'latest';
+    }
+  },
+});
 
 function notice(message = '') {
   $('notice').textContent = message;
@@ -58,8 +71,10 @@ async function refresh() {
       throw new Error(result.error);
     }
     state = result;
-    if (!selected) {
+    if (!state.projects.some((item) => item.id === selected)) {
       selected = state.binding?.projectId || state.projects[0]?.id;
+      editingVersion = null;
+      version = 'latest';
       $('kind').value = state.binding?.kind || 'unknown';
       $('guidanceEnabled').checked = state.binding?.guidance === true;
     }
@@ -114,6 +129,7 @@ function renderList() {
 
 function render() {
   renderList();
+  deletion.render(state);
   if (state.warning) {
     notice(state.warning);
   }
@@ -241,6 +257,7 @@ async function toggleGuidance() {
 function install() {
   serviceSettings.install();
   researchView.install();
+  deletion.install();
   $('toggleGuidance').addEventListener('click', toggleGuidance);
   $('newResearch').addEventListener('click', () => {
     researching = true;

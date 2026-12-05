@@ -19,18 +19,50 @@
           <path class="glass-seam" d="M80 30 130.229 59V117L80 146 29.771 117V59Z" />
         </svg>
         <svg class="hex-ring" viewBox="0 0 160 176" aria-label="六分六边功能环">
+          <defs>
+            <symbol id="glyph-close" viewBox="0 0 64 64">
+              <path d="m20 20 24 24m0-24L20 44" />
+            </symbol>
+            <symbol id="glyph-start" viewBox="0 0 64 64">
+              <path d="M24 16 46 32 24 48Z" />
+            </symbol>
+            <symbol id="glyph-stop" viewBox="0 0 64 64">
+              <path d="M18 18H46V46H18Z" />
+            </symbol>
+            <symbol id="glyph-pause" viewBox="0 0 64 64">
+              <path d="M19 15H29V49H19ZM35 15H45V49H35Z" />
+            </symbol>
+            <symbol id="glyph-settings" viewBox="0 0 64 64">
+              <path d="M17 23h30M17 41h30M26 16V30M38 34V48" />
+            </symbol>
+            <symbol id="glyph-dictate" viewBox="0 0 64 64">
+              <rect x="26" y="10" width="12" height="27" rx="6" />
+              <path d="M19 28v3a13 13 0 0 0 26 0v-3M32 44v8m-8 0h16" />
+            </symbol>
+            <symbol id="glyph-tasks" viewBox="0 0 64 64">
+              <path d="M18 12h28v40H18z M24 23h16m-16 9h16m-16 9h10" />
+            </symbol>
+            <symbol id="glyph-projects" viewBox="0 0 64 64">
+              <path d="M8 18h18l7 7h23v27H8Z" />
+            </symbol>
+          </defs>
           <g
             class="ring-segment segment-ur"
             id="closeFloat"
             role="button"
             tabindex="0"
             aria-label="关闭悬浮窗"
+            data-action="close"
           >
             <title>关闭悬浮窗</title>
             <path
               class="ring-face"
               d="M82.425 9.400 146.857 46.600 127.794 57.194 82.782 31.206Z"
             />
+            <svg class="ring-glyph" x="101" y="27" width="18" height="18" aria-hidden="true">
+              <use class="icon-close" href="#glyph-close" />
+              <use class="icon-start" href="#glyph-start" />
+            </svg>
           </g>
           <g
             class="ring-segment segment-rm"
@@ -38,12 +70,17 @@
             role="button"
             tabindex="0"
             aria-label="开始录音"
+            data-action="start"
           >
             <title>开始录音</title>
             <path
               class="ring-face"
               d="M149.282 50.800 149.282 125.200 130.576 113.988 130.576 62.012Z"
             />
+            <svg class="ring-glyph" x="131" y="79" width="18" height="18" aria-hidden="true">
+              <use class="icon-start" href="#glyph-start" />
+              <use class="icon-stop" href="#glyph-stop" />
+            </svg>
           </g>
           <g
             class="ring-segment segment-lr"
@@ -51,26 +88,35 @@
             role="button"
             tabindex="0"
             aria-label="打开设置面板"
+            data-action="settings"
           >
             <title>打开设置面板</title>
             <path
               class="ring-face"
               d="M146.857 129.400 82.425 166.600 82.782 144.794 127.794 118.806Z"
             />
+            <svg class="ring-glyph" x="101" y="131" width="18" height="18" aria-hidden="true">
+              <use class="icon-settings" href="#glyph-settings" />
+              <use class="icon-pause" href="#glyph-pause" />
+            </svg>
           </g>
           <g
             class="ring-segment segment-ll"
-            id="taskActivity"
+            id="openProjects"
             role="button"
             tabindex="0"
-            aria-label="查看执行与回复"
+            aria-label="打开售前项目"
             aria-disabled="true"
+            data-action="projects"
           >
-            <title>查看执行与回复</title>
+            <title>打开售前项目</title>
             <path
               class="ring-face"
               d="M77.575 166.600 13.143 129.400 32.206 118.806 77.218 144.794Z"
             />
+            <svg class="ring-glyph" x="41" y="131" width="18" height="18" aria-hidden="true">
+              <use class="icon-projects" href="#glyph-projects" />
+            </svg>
           </g>
           <g
             class="ring-segment segment-lm"
@@ -79,12 +125,16 @@
             tabindex="0"
             aria-label="打开任务面板"
             aria-disabled="true"
+            data-action="tasks"
           >
             <title>打开任务面板</title>
             <path
               class="ring-face"
               d="M10.718 125.200 10.718 50.800 29.424 62.012 29.424 113.988Z"
             />
+            <svg class="ring-glyph" x="11" y="79" width="18" height="18" aria-hidden="true">
+              <use class="icon-tasks" href="#glyph-tasks" />
+            </svg>
           </g>
           <g
             class="ring-segment segment-ul"
@@ -92,9 +142,14 @@
             role="button"
             tabindex="0"
             aria-label="开始任务口述（实时转写）"
+            data-action="dictate"
           >
             <title>开始任务口述（实时转写）</title>
             <path class="ring-face" d="M13.143 46.600 77.575 9.400 77.218 31.206 32.206 57.194Z" />
+            <svg class="ring-glyph" x="41" y="27" width="18" height="18" aria-hidden="true">
+              <use class="icon-dictate" href="#glyph-dictate" />
+              <use class="icon-stop" href="#glyph-stop" />
+            </svg>
           </g>
         </svg>
 
@@ -108,18 +163,16 @@
           <img src="Resources/Logo.flat.svg" alt="HJ" draggable="false" />
           <span class="center-action" aria-hidden="true">
             <svg viewBox="0 0 64 64">
-              <path class="center-close" d="m20 20 24 24m0-24L20 44" />
-              <path class="center-start" d="M24 16 46 32 24 48Z" />
-              <path class="center-stop" d="M18 18H46V46H18Z" />
-              <path class="center-pause" d="M19 15H29V49H19ZM35 15H45V49H35Z" />
-              <g class="center-settings"><path d="M17 23h30M17 41h30M26 16V30M38 34V48" /></g>
-              <g class="center-dictate">
-                <rect x="26" y="10" width="12" height="27" rx="6" />
-                <path d="M19 28v3a13 13 0 0 0 26 0v-3M32 44v8m-8 0h16" />
-              </g>
-              <path class="center-drafts" d="M18 12h28v40H18z M24 23h16m-16 9h16m-16 9h10" />
-              <path class="center-activity" d="M12 15h40v29H32l-12 9v-9h-8z M20 25h24m-24 9h17" />
+              <use class="center-close" href="#glyph-close" />
+              <use class="center-start" href="#glyph-start" />
+              <use class="center-stop" href="#glyph-stop" />
+              <use class="center-pause" href="#glyph-pause" />
+              <use class="center-settings" href="#glyph-settings" />
+              <use class="center-dictate" href="#glyph-dictate" />
+              <use class="center-tasks" href="#glyph-tasks" />
+              <use class="center-projects" href="#glyph-projects" />
             </svg>
+            <span class="action-label" id="actionLabel"></span>
           </span>
         </button>
         <span class="activity-mark" aria-hidden="true"></span>
@@ -157,7 +210,6 @@
         </button>
       </header>
       <nav class="settings-tabs" aria-label="面板内容">
-        <button class="tab" id="openProjectsButton" type="button" hidden>售前项目</button>
         <button class="tab is-selected" id="settingsTab" type="button" aria-pressed="true">
           录音设置
         </button>
@@ -287,6 +339,7 @@
             <span>单击 Logo 开始 / 暂停 / 恢复，快速双击结束</span
             ><span>拖动框架移动 · 右中开始 / 结束录音</span
             ><span>左上开始 / 结束任务口述，字幕向左展开；左中查看口述稿</span
+            ><span>左下打开售前项目；执行与回复在任务面板内切换</span
             ><span>录音中：右下暂停 · 暂停时：右上恢复</span
             ><span>WAV 在录音结束后转换为 PCM，长录音需要更多内存。</span>
           </div>

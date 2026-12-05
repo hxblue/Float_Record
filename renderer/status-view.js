@@ -121,6 +121,7 @@ window.FloatRecord.StatusView = class StatusView {
         this.desktop?.role !== 'float' ||
           (this.state.phase !== 'idle' &&
             (this.state.purpose !== 'dictation' || this.state.phase === 'stopping')),
+        this.state.phase === 'idle' ? 'dictate' : 'stop',
       ],
       [
         this.$('closeFloat'),
@@ -130,6 +131,7 @@ window.FloatRecord.StatusView = class StatusView {
             ? '关闭悬浮窗'
             : '录音期间不可关闭悬浮窗',
         !['idle', 'paused'].includes(this.state.phase),
+        this.state.phase === 'paused' ? 'start' : 'close',
       ],
       [
         this.$('openSettings'),
@@ -139,12 +141,14 @@ window.FloatRecord.StatusView = class StatusView {
             ? '打开设置面板'
             : '录音期间不可打开设置',
         !['idle', 'recording'].includes(this.state.phase),
+        this.state.phase === 'recording' ? 'pause' : 'settings',
       ],
     ];
-    controls.forEach(([control, label, disabled]) => {
+    controls.forEach(([control, label, disabled, action]) => {
       control.setAttribute('aria-label', label);
       control.setAttribute('aria-disabled', String(disabled));
       control.querySelector('title').textContent = label;
+      control.dataset.action = action;
     });
     const middleLabel = {
       idle: '开始录音',
@@ -154,6 +158,7 @@ window.FloatRecord.StatusView = class StatusView {
       stopping: '正在保存录音',
     }[this.state.phase];
     this.$('toggleCapture').setAttribute('aria-label', middleLabel);
+    this.$('toggleCapture').dataset.action = this.state.phase === 'idle' ? 'start' : 'stop';
     this.$('toggleCapture').querySelector('title').textContent = middleLabel;
     this.$('toggleCapture').setAttribute('aria-disabled', String(this.state.phase === 'stopping'));
     if (this.state.phase === 'idle') {
@@ -166,15 +171,32 @@ window.FloatRecord.StatusView = class StatusView {
   updateFrameExtensions = () => {
     const phase = this.state.phase;
     const rings = [
-      ['middle', 'toggleCapture', phase === 'idle' ? 'start' : 'stop'],
-      ['upper', 'closeFloat', phase === 'paused' ? 'start' : 'close'],
-      ['lower', 'openSettings', phase === 'recording' ? 'pause' : 'settings'],
-      ['leftUpper', 'taskDictate', phase === 'idle' ? 'dictate' : 'stop'],
-      ['leftMiddle', 'taskDrafts', 'drafts'],
-      ['leftLower', 'taskActivity', 'activity'],
+      ['middle', 'toggleCapture'],
+      ['upper', 'closeFloat'],
+      ['lower', 'openSettings'],
+      ['leftUpper', 'taskDictate'],
+      ['leftMiddle', 'taskDrafts'],
+      ['leftLower', 'openProjects'],
     ].filter(([, id]) => this.$(id).getAttribute('aria-disabled') === 'false');
     const pick = (kind) => rings.find(([side]) => this.frameInteractions[side][kind]);
-    const [side, , icon] = pick('pointer') || pick('focus') || ['', null, ''];
+    const [side, id] = pick('pointer') || pick('focus') || ['', null];
+    const icon = id ? this.$(id).dataset.action : '';
+    const labels = {
+      close: '退出应用',
+      start: phase === 'paused' ? '恢复录音' : '开始录音',
+      stop:
+        phase === 'starting'
+          ? '取消启动'
+          : this.state.purpose === 'dictation'
+            ? '结束口述'
+            : '结束录音',
+      pause: '暂停录音',
+      settings: '偏好设置',
+      dictate: '任务口述',
+      tasks: '任务面板',
+      projects: '售前项目',
+    };
+    this.$('actionLabel').textContent = labels[icon] || '';
     const hub = this.$('floatModule');
     if (hub.dataset.preview !== icon || hub.dataset.previewSide !== side) {
       hub.dataset.preview = icon;

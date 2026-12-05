@@ -25,10 +25,37 @@ function services() {
   };
 }
 
+async function checkActiveProjectEntry(session, presales, waitFor) {
+  const floating = session.floating.webContents;
+  const page = session.projects.webContents;
+  const projectId = presales.store.read().binding.projectId;
+  const windowId = session.projects.id;
+  for (const phase of ['recording', 'paused']) {
+    if (phase === 'paused') {
+      await floating.executeJavaScript(
+        "document.getElementById('openSettings').dispatchEvent(new MouseEvent('click')); void 0",
+      );
+      await waitFor(() => session.snapshot.phase === 'paused', 'pause before project entry');
+    }
+    await page.executeJavaScript('window.floatDesktop.hideProjects()');
+    await floating.executeJavaScript(
+      `document.getElementById('openProjects').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter'})); void 0`,
+    );
+    assert.equal(session.projects.id, windowId);
+    assert.equal(session.snapshot.phase, phase);
+    assert.equal(presales.store.read().binding.projectId, projectId);
+  }
+}
+
 async function check({ session, presales, store, waitFor }) {
   const floating = session.floating.webContents;
-  const opened = await floating.executeJavaScript('window.floatDesktop.openProjects()');
-  assert.equal(opened.ok, true);
+  await floating.executeJavaScript(
+    "document.getElementById('openProjects').dispatchEvent(new MouseEvent('click')); void 0",
+  );
+  await waitFor(
+    () => session.projects && !session.projects.webContents.isLoading(),
+    'project ring',
+  );
   const page = session.projects.webContents;
   await page.executeJavaScript(`document.getElementById('newProject').click();
     for (const [key, value] of Object.entries({number:'SMOKE-1',name:'合成项目',company:'测试客户',owner:'测试'})) {
@@ -53,11 +80,13 @@ async function check({ session, presales, store, waitFor }) {
     `document.getElementById('toggleCapture').dispatchEvent(new MouseEvent('click',{bubbles:true})); void 0`,
   );
   await waitFor(() => session.snapshot.phase === 'recording', 'project synthetic recording');
-  const rejected = await page.executeJavaScript('window.floatDesktop.selectProject(null)');
-  assert.equal(rejected.ok, false);
+  // Capture a nonempty synthetic segment before the pause-path entry check.
   await new Promise((resolve) => {
     setTimeout(resolve, 350);
   });
+  await checkActiveProjectEntry(session, presales, waitFor);
+  const rejected = await page.executeJavaScript('window.floatDesktop.selectProject(null)');
+  assert.equal(rejected.ok, false);
   await floating.executeJavaScript(
     `document.getElementById('toggleCapture').dispatchEvent(new MouseEvent('click',{bubbles:true})); void 0`,
   );
@@ -87,7 +116,7 @@ async function check({ session, presales, store, waitFor }) {
   fs.mkdirSync(output, { recursive: true });
   fs.writeFileSync(path.join(output, 'presales-smoke.png'), (await page.capturePage()).toPNG());
   console.log(
-    'PRESALES_SMOKE_OK: native project UI, synthetic capture, frozen binding, owned archive, transcript, cited document, sender rejection; cloud and decoding mocked.',
+    'PRESALES_SMOKE_OK: project ring in idle/recording/paused, shared window, frozen binding, synthetic capture, owned archive, transcript, cited document, sender rejection; cloud and decoding mocked.',
   );
 }
 

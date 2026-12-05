@@ -19,6 +19,7 @@ const PROJECT_CHANNELS = Object.freeze({
   hideProjects: 'float:hide-projects',
   projectLibrary: 'float:project-library',
   createProject: 'float:create-project',
+  deleteProject: 'float:delete-project',
   selectProject: 'float:select-project',
   retryProjectRecording: 'float:retry-project-recording',
   cancelProjectJob: 'float:cancel-project-job',

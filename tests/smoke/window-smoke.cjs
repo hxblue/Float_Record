@@ -48,10 +48,18 @@ class WindowSmoke {
     return { glass: [[80, 20], [35, 88], [80, 152]].every(([x, y]) => at(x, y)?.classList.contains('glass-body')),
       logo: !!at(80, 88)?.closest('#logoControl'),
       ring: !!at(140, 70)?.closest('.ring-segment'),
+      project: !!at(50, 140)?.closest('#openProjects'),
       corner: !at(0, 0)?.closest('.hex-hub'),
       csp: !!document.querySelector('meta[http-equiv="Content-Security-Policy"]') };
   })()`);
-    assert.deepEqual(hitTests, { glass: true, logo: true, ring: true, corner: true, csp: true });
+    assert.deepEqual(hitTests, {
+      glass: true,
+      logo: true,
+      ring: true,
+      project: true,
+      corner: true,
+      csp: true,
+    });
     await this.captureCheck(this.session.floating, 'idle');
     if (this.visualCheck) {
       await this.session.floating.webContents.executeJavaScript(
@@ -63,7 +71,11 @@ class WindowSmoke {
       );
       await this.captureCheck(this.session.floating, 'start-action');
       await this.session.floating.webContents.executeJavaScript(
-        `document.getElementById('toggleCapture').dispatchEvent(new Event('pointerleave')); void 0`,
+        `document.getElementById('toggleCapture').dispatchEvent(new Event('pointerleave')); document.getElementById('openProjects').dispatchEvent(new Event('pointerenter')); void 0`,
+      );
+      await this.captureCheck(this.session.floating, 'project-action');
+      await this.session.floating.webContents.executeJavaScript(
+        `document.getElementById('openProjects').dispatchEvent(new Event('pointerleave')); void 0`,
       );
     }
   };
